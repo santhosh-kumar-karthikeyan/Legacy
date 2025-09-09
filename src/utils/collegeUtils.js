@@ -1,5 +1,5 @@
 // Utility to fetch colleges data
-import colleges from '../../../colleges.json';
+import colleges from '../components/colleges.json';
 
 export function getCollegesList() {
   return colleges.map((item) => item.college);
