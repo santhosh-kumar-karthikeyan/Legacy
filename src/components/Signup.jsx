@@ -1,7 +1,7 @@
 // This file has been removed. Use PaymentSignup instead.
 import { useFormik } from "formik";
 import { useState, useEffect } from "react";
-import qrImage from "../assets/GooglePay_Qr.png"; // Replace with your actual QR code image path
+import qrImage from "../assets/GooglePay_QR.png"; // Replace with your actual QR code image path
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
@@ -897,3 +897,4 @@ export default function Signup() {
     </main>
   );
 }
+
