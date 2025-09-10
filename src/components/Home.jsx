@@ -18,6 +18,50 @@ import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
 import CountDownTimer from "./CountDown";
 
+function OrganizerHeader({ theme, logoSrc, name }) {
+  const [imgOk, setImgOk] = useState(true);
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      {/* Top tag like the reference */}
+      <div
+        className={`uppercase text-xs md:text-sm tracking-widest font-semibold px-3 py-1 rounded-full
+          ${theme === "dark" ? "bg-gray-800 text-gray-200 border border-gray-700" : "bg-gray-100 text-gray-700 border border-gray-200"}`}>
+        Presented by
+      </div>
+
+      <div className="flex items-center justify-center gap-4 md:gap-5">
+        {/* Logo or Fallback */}
+        {imgOk ? (
+          <img
+            src={logoSrc}
+            alt={`${name} logo`}
+            className={`h-12 w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 rounded-full object-contain border
+              ${theme === "dark" ? "border-gray-700 bg-gray-900" : "border-gray-200 bg-white"}`}
+            onError={() => setImgOk(false)}
+            loading="eager"
+          />
+        ) : (
+          <div
+            className={`h-12 w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 rounded-full grid place-items-center font-bold
+              ${theme === "dark" ? "bg-gray-900 text-gray-300 border border-gray-700" : "bg-gray-100 text-gray-700 border border-gray-200"}`}>
+            MS
+          </div>
+        )}
+
+        {/* Big College Name */}
+        <h2
+          className={`font-extrabold leading-tight text-balance
+            ${theme === "dark" ? "text-white" : "text-gray-900"}
+            text-2xl md:text-4xl lg:text-5xl`}>
+          {name}
+        </h2>
+      </div>
+    </div>
+  );
+}
+
+
 export default function Home() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -37,7 +81,7 @@ export default function Home() {
   const [registrationModalError, setRegistrationModalError] = useState("");
   const [selectedEvent, setSelectedEvent] = useState(null);
   const { theme } = useTheme();
-  const fiestaDate = new Date("2025-08-30T00:00:00");
+  const fiestaDate = new Date("2025-09-30T00:00:00");
   // Check if user is registered for an event
   const isUserRegistered = (event) => {
     if (!user || !user._id || !event.applications) {
@@ -433,86 +477,94 @@ export default function Home() {
     );
   }
 
+
+  
   return (
     <main
       className={`min-h-screen transition-all duration-300 ${
         theme === "dark" ? "bg-black" : "bg-gray-50"
       }`}>
       {/* Hero Section */}
-      <section className="relative overflow-hidden mb-30">
-        <div className="max-w-7xl mx-auto px-4 py-20 lg:py-32">
-          <div className="text-center space-y-8">
-            <div className="space-y-6">
-              <div className="space-y-4">
-                <h1
-                  className={`text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight ${
-                    theme === "dark" ? "text-white" : "text-gray-900"
-                  }`}>
-                  Legacy{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">
-                    '25
-                  </span>
-                </h1>
-                <p
-                  className={`text-2xl md:text-3xl font-medium italic ${
-                    theme === "dark" ? "text-purple-400" : "text-purple-600"
-                  }`}>
-                  "Where Art Meets Heart"
-                </p>
-              </div>
+<section className="relative overflow-hidden mb-30">
+  <div className="max-w-7xl mx-auto px-4 py-20 lg:py-32">
+    <div className="text-center space-y-10">
+      {/* ======= Organizer Header (BIG) ======= */}
+      <OrganizerHeader
+        theme={theme}
+        logoSrc={new URL("../assets/images.jpeg", import.meta.url).href}
+        name="Mepco Schlenk Engineering College"
+      />
 
-              <div className="space-y-4 max-w-4xl mx-auto">
-                <p
-                  className={`text-lg md:text-xl leading-relaxed ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-600"
-                  }`}>
-                  Welcome to Legacy'25 - SENIORS, the grandest cultural
-                  extravaganza of MEPCO Schlenk Engineering College! Experience
-                  an incredible showcase of talent featuring{" "}
-                  <span className="font-semibold">24 diverse events </span>
-                  across multiple categories including Solo Dance, Group Dance,
-                  Drama, Music, Art, and much more.
-                </p>
-                <p
-                  className={`text-base md:text-lg leading-relaxed ${
-                    theme === "dark" ? "text-gray-400" : "text-gray-500"
-                  }`}>
-                  Join us on{" "}
-                  <span className="font-semibold">August 30th, 2025</span> for
-                  an unforgettable celebration of creativity, innovation, and
-                  artistic expression. From traditional performances to modern
-                  competitions, discover events that challenge, inspire, and
-                  connect talented individuals across disciplines.
-                </p>
-              </div>
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-              {!user && (
-                <button
-                  onClick={() => navigate("/auth/signup")}
-                  className={`px-8 py-4 rounded-xl font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-                    theme === "dark"
-                      ? "bg-white text-black hover:bg-gray-100 focus:ring-white focus:ring-offset-black"
-                      : "bg-gray-900 text-white hover:bg-gray-800 focus:ring-gray-900 focus:ring-offset-white"
-                  }`}>
-                  Get Started
-                </button>
-              )}
-              <button
-                onClick={handleEnrollClick}
-                className={`px-8 py-4 rounded-xl font-medium border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-                  theme === "dark"
-                    ? "border-gray-700 text-gray-300 hover:border-gray-600 hover:bg-gray-900 focus:ring-gray-600 focus:ring-offset-black"
-                    : "border-gray-300 text-gray-700 hover:border-gray-400 hover:bg-white focus:ring-gray-400 focus:ring-offset-white"
-                }`}>
-                Enroll Now
-              </button>
-            </div>
-          </div>
+      {/* Event Title */}
+      <div className="space-y-6">
+        <div className="space-y-4">
+          <h1
+            className={`text-4xl md:text-6xl lg:text-8xl font-extrabold tracking-tight ${
+              theme === "dark" ? "text-white" : "text-gray-900"
+            }`}>
+            Legacy{" "}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">
+              '25
+            </span>
+          </h1>
+          <p
+            className={`text-2xl md:text-3xl font-medium italic ${
+              theme === "dark" ? "text-purple-400" : "text-purple-600"
+            }`}>
+            "Where Art Meets Heart"
+          </p>
         </div>
-      </section>
+
+        <div className="space-y-4 max-w-4xl mx-auto">
+          <p
+            className={`text-lg md:text-xl leading-relaxed ${
+              theme === "dark" ? "text-gray-300" : "text-gray-600"
+            }`}>
+            Welcome to Legacy'25, the grandest cultural extravaganza of{" "}
+            <span className="font-semibold">Mepco Schlenk Engineering College</span>!
+            Experience an incredible showcase of talent featuring{" "}
+            <span className="font-semibold">35 diverse events</span> across Solo Dance,
+            Group Dance, Drama, Music, Art, and more.
+          </p>
+          <p
+            className={`text-base md:text-lg leading-relaxed ${
+              theme === "dark" ? "text-gray-400" : "text-gray-500"
+            }`}>
+            Join us on <span className="font-semibold">September 25 - 26th, 2025</span> for an
+            unforgettable celebration of creativity, innovation, and artistic expression.
+            From traditional performances to modern competitions, discover events that
+            challenge, inspire, and connect talented individuals across disciplines.
+          </p>
+        </div>
+      </div>
+
+      {/* CTA Buttons */}
+      <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-2">
+        {!user && (
+          <button
+            onClick={() => navigate("/auth/signup")}
+            className={`px-8 py-4 rounded-xl font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+              theme === "dark"
+                ? "bg-white text-black hover:bg-gray-100 focus:ring-white focus:ring-offset-black"
+                : "bg-gray-900 text-white hover:bg-gray-800 focus:ring-gray-900 focus:ring-offset-white"
+            }`}>
+            Get Started
+          </button>
+        )}
+        <button
+          onClick={handleEnrollClick}
+          className={`px-8 py-4 rounded-xl font-medium border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+            theme === "dark"
+              ? "border-gray-700 text-gray-300 hover:border-gray-600 hover:bg-gray-900 focus:ring-gray-600 focus:ring-offset-black"
+              : "border-gray-300 text-gray-700 hover:border-gray-400 hover:bg-white focus:ring-gray-400 focus:ring-offset-white"
+          }`}>
+          Enroll Now
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
 
       {/* Event Categories Highlight */}
       <section
@@ -634,8 +686,8 @@ export default function Home() {
                 theme === "dark" ? "text-gray-400" : "text-gray-600"
               }`}>
               Registration starts from{" "}
-              <span className="font-semibold">14th August 2025</span> • Event
-              Date: <span className="font-semibold">30th August 2025</span>
+              <span className="font-semibold">14th September 2025</span> • Event
+              Date: <span className="font-semibold">25 - 26th September 2025</span>
             </p>
           </div>
         </div>
@@ -778,7 +830,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* About MEPCO Schlenk Engineering College Section */}
+      {/* About Mepco Schlenk Engineering College Section */}
       <section
         id="about-section"
         className={`relative py-20 ${
@@ -806,7 +858,7 @@ export default function Home() {
                   className={`text-2xl md:text-3xl font-bold ${
                     theme === "dark" ? "text-white" : "text-gray-900"
                   }`}>
-                  MEPCO Schlenk Engineering College
+                  Mepco Schlenk Engineering College
                   <span
                     className={`block text-lg font-medium mt-2 ${
                       theme === "dark" ? "text-purple-400" : "text-purple-600"
@@ -821,7 +873,7 @@ export default function Home() {
                       theme === "dark" ? "text-gray-300" : "text-gray-600"
                     }`}>
                     A premier autonomous engineering institution established in
-                    1984, MEPCO Schlenk Engineering College has been a beacon of
+                    1984, Mepco Schlenk Engineering College has been a beacon of
                     technical excellence for over four decades. Located in
                     Sivakasi, Tamil Nadu, our college stands as a testament to
                     quality education and innovation.
@@ -1004,10 +1056,10 @@ export default function Home() {
                   className={`space-y-2 text-sm ${
                     theme === "dark" ? "text-gray-300" : "text-gray-600"
                   }`}>
-                  <p>MEPCO Schlenk Engineering College Post</p>
+                  <p>Mepco Schlenk Engineering College Post</p>
                   <p>Sivakasi, Tamil Nadu, India - 626005</p>
                   <p>Phone: +91-4562-235103, 235109</p>
-                  <p>Email: msec@mepcoeng.ac.in</p>
+                  <p>Email: msec@Mepcoeng.ac.in</p>
                 </div>
               </div>
             </div>
