@@ -36,12 +36,12 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <Router>
-            {/* <Navbar /> */}
+            <Navbar />
             <Analytics />
             <Routes>
-              <Route path="/" element={<MaintenancePage />} />
+              <Route path="/" element={<Home />} />
               <Route path="/auth/signin" element={<Login />} />
-              <Route path="/auth/signup" element={<Signup />} />
+              {/* <Route path="/auth/signup" element={<Signup />} /> */}
               <Route
                 path="/auth/reset-password/:token"
                 element={<ResetPassword />}
