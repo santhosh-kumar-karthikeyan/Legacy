@@ -2,7 +2,7 @@
 let API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.PROD
-    ? "https://fiesta25-api-production.up.railway.app"
+    ? "https://legacy-backend-kgk4.onrender.com"
     : ""); // Always use relative path in dev
 
 // Only add protocol in production if missing
