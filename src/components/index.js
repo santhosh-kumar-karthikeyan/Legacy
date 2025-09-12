@@ -17,17 +17,22 @@ import SuperAdminDashboard from "./SuperAdminDashboard";
 import AdminDashboard from "./AdminDashboard";
 import Enroll from "./Enroll";
 import Notifications from "./Notifications";
+import LiveAuroraWavesBackground from "./LiveAuroraWavesBackground";
 import TeamManagement from "./TeamManagement";
 import EventDetail from "./EventDetail";
 import EventRegistration from "./EventRegistration";
+import LiveFestivalBackground from "./LiveFestivalBackground";
 import MyRegistrations from "./MyRegistrations";
 import PaymentSignup from "./PaymentSignup";
 import ToastContainer from "./ToastContainer";
 import SuperAdminDashboardV2 from "./SuperAdminDashboardV2";
 import SuperAdminEventDetail from "./SuperAdminEventDetail";
-import  EventRegistrations from "./EventRegistrations";
+import EventRegistrations from "./EventRegistrations";
 import TeamInvite from "./TeamInvite";
-
+import CoordinatorsPage from "./CoordinatorsPage";
+import CoordinatorsSection from "./CoordinatorsSection";
+import PosterCarousel from "./PosterCarousel";
+import LiveLoginFestivalBackground from "./LiveLoginFestivalBackground.jsx";
 
 export {
   Navbar,
@@ -38,15 +43,20 @@ export {
   EmailVerification,
   Home,
   AdminInvite,
+  CoordinatorsPage,
+  CoordinatorsSection,
   AdminInviteAccept,
   AdminSignup,
   TeamInvite,
   CreateEvent,
+  LiveFestivalBackground,
   EventRegistrations,
   Enroll,
   ProtectedRoute,
   EditEvent,
+  LiveAuroraWavesBackground,
   AdminsByClub,
+  PosterCarousel,
   SuperAdminDashboard,
   SuperAdminDashboardV2,
   SuperAdminEventDetail,
@@ -58,5 +68,6 @@ export {
   EventRegistration,
   MyRegistrations,
   PaymentSignup,
+  LiveLoginFestivalBackground,
   ToastContainer,
 };

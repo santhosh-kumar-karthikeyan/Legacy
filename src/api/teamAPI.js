@@ -6,6 +6,20 @@ const teamAPI = {
     return await apiService.post("/teams/create", { eventId, teamName });
   },
 
+  // Create team with direct member registration
+  createTeamWithDirectMembers: async (eventId, teamName, members) => {
+    return await apiService.post("/teams/create-direct", { eventId, teamName, members });
+  },
+
+  // Create team with direct member registration
+  createTeamWithDirectMembers: async (eventId, teamName, members) => {
+    return await apiService.post("/teams/create-direct", { 
+      eventId, 
+      teamName, 
+      members 
+    });
+  },
+
   // Invite users to team
   inviteToTeam: async (teamId, userIds) => {
     return await apiService.post("/teams/invite", { teamId, userIds });

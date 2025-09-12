@@ -3,6 +3,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { ToastProvider } from "./contexts/ToastContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { Analytics } from "@vercel/analytics/react";
+import CoordinatorsPage from "./components/CoordinatorsPage";
 import {
   Navbar,
   Login,
@@ -17,12 +18,13 @@ import {
   EditEvent,
   ProtectedRoute,
   AdminsByClub,
-  SuperAdminDashboard,
+  SuperAdminDashboardV2,
   AdminDashboard,
   Enroll,
   MaintenancePage,
 } from "./components";
 import EventRegistration from "./components/EventRegistration";
+import EventRegistrationForm from "./components/EventRegistrationForm";
 import EventDetail from "./components/EventDetail";
 import TeamInvite from "./components/TeamInvite";
 import MyRegistrations from "./components/MyRegistrations";
@@ -41,7 +43,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/auth/signin" element={<Login />} />
-              {/* <Route path="/auth/signup" element={<Signup />} /> */}
+              {/* { <Route path="/auth/signup" element={<Signup />} /> } */}
               <Route
                 path="/auth/reset-password/:token"
                 element={<ResetPassword />}
@@ -58,6 +60,7 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="/coordinators" element={<CoordinatorsPage />} />
               <Route
                 path="/admin/invite/:token"
                 element={<AdminInviteAccept />}
@@ -91,10 +94,11 @@ export default function App() {
                 path="/super-admin/dashboard"
                 element={
                   <ProtectedRoute superAdminOnly={true}>
-                    <SuperAdminDashboard />
+                    <SuperAdminDashboardV2 />
                   </ProtectedRoute>
                 }
               />
+              <Route path="/coordinators" element={<CoordinatorsPage />} />
               <Route
                 path="/admin/dashboard"
                 element={
@@ -110,6 +114,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <EventRegistration />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/event-registration"
+                element={
+                  <ProtectedRoute>
+                    <EventRegistrationForm />
                   </ProtectedRoute>
                 }
               />

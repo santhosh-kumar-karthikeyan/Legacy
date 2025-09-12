@@ -16,8 +16,14 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiService, registrationAPI } from "../services/api";
+import CoordinatorsSection from "./CoordinatorsSection";
+import LiveAuroraWavesBackground from "./LiveAuroraWavesBackground";
 
 export default function EventDetail() {
+  // Scroll to top on mount
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  }, []);
   const { eventId } = useParams();
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -39,8 +45,8 @@ export default function EventDetail() {
   const [isLoadingTeams, setIsLoadingTeams] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [teamToDelete, setTeamToDelete] = useState(null);
-  const [actionType, setActionType] = useState(""); // 'delete' or 'leave'
-  const [addMembersTeamId, setAddMembersTeamId] = useState(null); // Track which team we're adding members to
+  const [actionType, setActionType] = useState(""); // 'delete' | 'leave' | 'register' | 'solo'
+  const [addMembersTeamId, setAddMembersTeamId] = useState(null);
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
   const [confirmEventName, setConfirmEventName] = useState("");
   const [registrationModalError, setRegistrationModalError] = useState("");
@@ -56,7 +62,6 @@ export default function EventDetail() {
 
         if (response && response.success) {
           const eventData = response.event || response.data;
-          // Map API fields to frontend expectations
           const mappedEvent = {
             ...eventData,
             title: eventData.name,
@@ -82,9 +87,7 @@ export default function EventDetail() {
       }
     };
 
-    if (eventId) {
-      fetchEvent();
-    }
+    if (eventId) fetchEvent();
   }, [eventId]);
 
   // Fetch user teams for this event
@@ -117,7 +120,6 @@ export default function EventDetail() {
 
   // Handle solo registration
   const handleSoloRegistration = () => {
-    // Always show confirmation modal first
     setActionType("solo");
     setShowRegistrationModal(true);
     setConfirmEventName("");
@@ -146,7 +148,6 @@ export default function EventDetail() {
       const response = await registrationAPI.registerSolo(event._id);
       if (response.success) {
         showToast(`Successfully registered for ${event.title}!`, "success");
-        // Refresh event data
         window.location.reload();
       } else {
         showToast(response.message || "Registration failed", "error");
@@ -159,14 +160,13 @@ export default function EventDetail() {
     }
   };
 
-  // Handle team formation
+  // Team flow helpers
   const handleTeamFormation = () => {
     if (!user) {
       navigate("/auth/signin");
       return;
     }
 
-    // Check if user already has a team
     if (userTeams.length > 0) {
       showToast(
         "You already have a team for this event. Please discard your current team to form a new one.",
@@ -174,11 +174,9 @@ export default function EventDetail() {
       );
       return;
     }
-
     setShowTeamForm(true);
   };
 
-  // Search for users
   const searchUsers = async (query) => {
     if (!query || query.length < 2) {
       setSearchResults([]);
@@ -192,10 +190,9 @@ export default function EventDetail() {
       );
 
       if (response && response.success) {
-        // Filter out already selected users
-        const selectedUserIds = selectedUsers.map((user) => user._id);
+        const selectedUserIds = selectedUsers.map((u) => u._id);
         const filteredUsers = (response.users || []).filter(
-          (user) => !selectedUserIds.includes(user._id)
+          (u) => !selectedUserIds.includes(u._id)
         );
         setSearchResults(filteredUsers);
       } else {
@@ -209,35 +206,24 @@ export default function EventDetail() {
     }
   };
 
-  // Add user to selected list
   const addUserToTeam = (user) => {
     if (!selectedUsers.find((u) => u._id === user._id)) {
       setSelectedUsers([...selectedUsers, user]);
-      // Refresh search results to exclude the newly added user
-      if (searchQuery) {
-        searchUsers(searchQuery);
-      } else {
-        setSearchResults([]);
-      }
+      if (searchQuery) searchUsers(searchQuery);
+      else setSearchResults([]);
     }
   };
 
-  // Remove user from selected list
   const removeUserFromTeam = (userId) => {
     setSelectedUsers(selectedUsers.filter((u) => u._id !== userId));
-    // Refresh search results to include the removed user if there's an active search
-    if (searchQuery) {
-      searchUsers(searchQuery);
-    }
+    if (searchQuery) searchUsers(searchQuery);
   };
 
-  // Create team and send invites
   const createTeamAndInvite = async () => {
     if (!teamName.trim()) {
       showToast("Please enter a team name", "error");
       return;
     }
-
     if (selectedUsers.length === 0) {
       showToast("Please invite at least one member to your team", "error");
       return;
@@ -245,8 +231,7 @@ export default function EventDetail() {
 
     setIsCreatingTeam(true);
     try {
-      const userIds = selectedUsers.map((user) => user._id);
-
+      const userIds = selectedUsers.map((u) => u._id);
       const response = await apiService.post(
         "/api/v1/teams/create-with-invites",
         {
@@ -258,17 +243,14 @@ export default function EventDetail() {
 
       if (response && response.success) {
         showToast(`Team "${teamName}" created successfully!`, "success");
-
-        // Show invite results
         if (response.invites?.sent?.length > 0) {
           showToast(
             `Invites sent to ${response.invites.sent.length} users`,
             "success"
           );
         }
-
         if (response.invites?.errors?.length > 0) {
-          response.invites.errors.forEach((error) => showToast(error, "error"));
+          response.invites.errors.forEach((err) => showToast(err, "error"));
         }
 
         setShowTeamForm(false);
@@ -277,16 +259,12 @@ export default function EventDetail() {
         setSearchQuery("");
         setSearchResults([]);
 
-        // Refresh teams list
         const teamsResponse = await apiService.get(
           `/api/v1/teams/event/${eventId}`
         );
         if (teamsResponse && teamsResponse.success) {
           setUserTeams(teamsResponse.teams || []);
         }
-
-        // Close the team form instead of navigating away
-        setShowTeamForm(false);
       } else {
         showToast(response.message || "Failed to create team", "error");
       }
@@ -298,10 +276,8 @@ export default function EventDetail() {
     }
   };
 
-  // Add members to existing team
   const addMembersToTeam = async () => {
     if (!addMembersTeamId) return;
-
     if (selectedUsers.length === 0) {
       showToast("Please select at least one member to invite", "error");
       return;
@@ -309,28 +285,22 @@ export default function EventDetail() {
 
     setIsCreatingTeam(true);
     try {
-      const userIds = selectedUsers.map((user) => user._id);
-
+      const userIds = selectedUsers.map((u) => u._id);
       const response = await apiService.post(
         `/api/v1/teams/${addMembersTeamId}/add-members`,
-        {
-          userIds,
-        }
+        { userIds }
       );
 
       if (response && response.success) {
         showToast("Members invited successfully!", "success");
-
-        // Show invite results
         if (response.invites?.sent?.length > 0) {
           showToast(
             `Invites sent to ${response.invites.sent.length} users`,
             "success"
           );
         }
-
         if (response.invites?.errors?.length > 0) {
-          response.invites.errors.forEach((error) => showToast(error, "error"));
+          response.invites.errors.forEach((err) => showToast(err, "error"));
         }
 
         setAddMembersTeamId(null);
@@ -338,7 +308,6 @@ export default function EventDetail() {
         setSearchQuery("");
         setSearchResults([]);
 
-        // Refresh teams list
         const teamsResponse = await apiService.get(
           `/api/v1/teams/event/${eventId}`
         );
@@ -356,17 +325,14 @@ export default function EventDetail() {
     }
   };
 
-  // Register a team
   const registerTeam = (teamId) => {
-    // Store the team ID for confirmation
-    setTeamToDelete(teamId); // Reusing this state for team registration
+    setTeamToDelete(teamId);
     setActionType("register");
     setShowRegistrationModal(true);
     setConfirmEventName("");
     setRegistrationModalError("");
   };
 
-  // Confirm and proceed with team registration
   const confirmTeamRegistration = async (teamId) => {
     if (confirmEventName.trim() !== event.title.trim()) {
       setRegistrationModalError(
@@ -385,16 +351,12 @@ export default function EventDetail() {
 
       if (response && response.success) {
         showToast("Team registered successfully!", "success");
-
-        // Refresh teams list to show updated status
         const teamsResponse = await apiService.get(
           `/api/v1/teams/event/${eventId}`
         );
         if (teamsResponse && teamsResponse.success) {
           setUserTeams(teamsResponse.teams || []);
         }
-
-        // Optionally redirect to registrations page
         navigate("/my-registrations");
       } else {
         showToast(response.message || "Failed to register team", "error");
@@ -407,14 +369,12 @@ export default function EventDetail() {
     }
   };
 
-  // Delete/discard a team
   const deleteTeam = async (teamId) => {
     setTeamToDelete(teamId);
     setActionType("delete");
     setShowConfirmModal(true);
   };
 
-  // Confirm team deletion or leaving
   const confirmDeleteTeam = async () => {
     if (!teamToDelete) return;
 
@@ -433,7 +393,6 @@ export default function EventDetail() {
             : "Left team successfully!";
         showToast(message, "success");
 
-        // Refresh teams list
         const teamsResponse = await apiService.get(
           `/api/v1/teams/event/${eventId}`
         );
@@ -449,11 +408,12 @@ export default function EventDetail() {
       }
     } catch (error) {
       console.error(`${actionType} team error:`, error);
-      const message =
+      showToast(
         actionType === "delete"
           ? "Failed to discard team. Please try again."
-          : "Failed to leave team. Please try again.";
-      showToast(message, "error");
+          : "Failed to leave team. Please try again.",
+        "error"
+      );
     } finally {
       setShowConfirmModal(false);
       setTeamToDelete(null);
@@ -461,21 +421,19 @@ export default function EventDetail() {
     }
   };
 
-  // Cancel team deletion or leaving
   const cancelDeleteTeam = () => {
     setShowConfirmModal(false);
     setTeamToDelete(null);
     setActionType("");
   };
 
-  // Leave a team (for non-leaders)
   const leaveTeam = async (teamId) => {
     setTeamToDelete(teamId);
     setActionType("leave");
     setShowConfirmModal(true);
   };
 
-  // Handle escape key for modal
+  // ESC handling
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === "Escape") {
@@ -488,27 +446,35 @@ export default function EventDetail() {
         }
       }
     };
-
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [showConfirmModal, showRegistrationModal]);
 
+  // ---------- LOADING ----------
   if (loading) {
     return (
       <main
-        className={`min-h-screen transition-all duration-300 ${
-          theme === "dark" ? "bg-black" : "bg-gray-50"
-        }`}>
+        className={`relative min-h-screen transition-all duration-300 ${
+          theme === "dark" ? "bg-black/40" : "bg-gray-50/60"
+        }`}
+      >
+        {/* Live wallpaper */}
+        <LiveAuroraWavesBackground
+          theme={theme === "dark" ? "dark" : "light"}
+          intensity={1}
+        />
         <div className="flex items-center justify-center h-screen">
           <div className="text-center">
             <div
               className={`w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mb-4 mx-auto ${
                 theme === "dark" ? "border-gray-600" : "border-gray-300"
-              }`}></div>
+              }`}
+            ></div>
             <p
               className={`text-lg ${
                 theme === "dark" ? "text-gray-300" : "text-gray-600"
-              }`}>
+              }`}
+            >
               Loading event details...
             </p>
           </div>
@@ -517,12 +483,18 @@ export default function EventDetail() {
     );
   }
 
+  // ---------- ERROR ----------
   if (error || !event) {
     return (
       <main
-        className={`min-h-screen transition-all duration-300 ${
-          theme === "dark" ? "bg-black" : "bg-gray-50"
-        }`}>
+        className={`relative min-h-screen transition-all duration-300 ${
+          theme === "dark" ? "bg-black/40" : "bg-gray-50/60"
+        }`}
+      >
+        <LiveAuroraWavesBackground
+          theme={theme === "dark" ? "dark" : "light"}
+          intensity={1}
+        />
         <div className="max-w-4xl mx-auto px-4 py-20">
           <div className="text-center">
             <XCircle
@@ -533,13 +505,15 @@ export default function EventDetail() {
             <h1
               className={`text-2xl font-bold mb-4 ${
                 theme === "dark" ? "text-white" : "text-gray-900"
-              }`}>
+              }`}
+            >
               Event Not Found
             </h1>
             <p
               className={`text-lg mb-8 ${
                 theme === "dark" ? "text-gray-400" : "text-gray-600"
-              }`}>
+              }`}
+            >
               {error || "The event you're looking for doesn't exist."}
             </p>
             <button
@@ -548,7 +522,8 @@ export default function EventDetail() {
                 theme === "dark"
                   ? "bg-white text-black hover:bg-gray-100"
                   : "bg-gray-900 text-white hover:bg-gray-800"
-              }`}>
+              }`}
+            >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Events
             </button>
@@ -558,31 +533,41 @@ export default function EventDetail() {
     );
   }
 
+  // ---------- MAIN ----------
   return (
     <main
-      className={`min-h-screen transition-all duration-300 ${
-        theme === "dark" ? "bg-black" : "bg-gray-50"
-      }`}>
+      className={`relative min-h-screen transition-all duration-300 ${
+        theme === "dark" ? "bg-black/40" : "bg-gray-50/60"
+      }`}
+    >
+      {/* 🔮 Live festival wallpaper */}
+      <LiveAuroraWavesBackground
+        theme={theme === "dark" ? "dark" : "light"}
+        intensity={1}
+      />
+
       {/* Header */}
       <div className="max-w-6xl mx-auto px-4 py-8">
         <button
           onClick={() => navigate("/")}
           className={`inline-flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 mb-6 ${
             theme === "dark"
-              ? "text-gray-300 hover:text-white hover:bg-gray-800"
-              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-          }`}>
+              ? "text-gray-300 hover:text-white hover:bg-gray-800/60"
+              : "text-gray-600 hover:text-gray-900 hover:bg-gray-100/80"
+          }`}
+        >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Events
         </button>
 
-        {/* Event Header */}
+        {/* Event Header (glassy) */}
         <div
-          className={`rounded-2xl p-8 border backdrop-blur-sm mb-8 ${
+          className={`rounded-2xl p-8 border backdrop-blur-md mb-8 ${
             theme === "dark"
               ? "bg-gray-900/80 border-gray-800/50"
               : "bg-white/90 border-gray-200/50"
-          }`}>
+          }`}
+        >
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-4">
@@ -600,7 +585,8 @@ export default function EventDetail() {
                       : theme === "dark"
                       ? "bg-green-900/20 text-green-400"
                       : "bg-green-100 text-green-800"
-                  }`}>
+                  }`}
+                >
                   {event.registration_type === "solo"
                     ? "Solo Event"
                     : "Team Event"}
@@ -610,46 +596,51 @@ export default function EventDetail() {
               <h1
                 className={`text-3xl md:text-4xl font-bold mb-4 ${
                   theme === "dark" ? "text-white" : "text-gray-900"
-                }`}>
+                }`}
+              >
                 {event.title}
               </h1>
 
               <p
                 className={`text-lg leading-relaxed ${
                   theme === "dark" ? "text-gray-300" : "text-gray-600"
-                }`}>
+                }`}
+              >
                 {event.description}
               </p>
             </div>
 
             {/* Registration Status */}
             <div className="lg:w-80">
-              {/* Registration limit info */}
               {event.maxApplications && (
                 <div
                   className={`mb-4 p-4 rounded-xl border ${
                     theme === "dark"
                       ? "bg-gray-800/50 border-gray-700/50"
-                      : "bg-gray-50 border-gray-200"
-                  }`}>
+                      : "bg-gray-50/70 border-gray-200"
+                  }`}
+                >
                   <div className="flex justify-between text-sm mb-2">
                     <span
                       className={
                         theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }>
+                      }
+                    >
                       Registration Status
                     </span>
                     <span
                       className={
                         theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }>
+                      }
+                    >
                       {event.actualSeatsTaken || 0}/{event.maxApplications}
                     </span>
                   </div>
                   <div
                     className={`w-full h-2 rounded-full ${
                       theme === "dark" ? "bg-gray-700" : "bg-gray-200"
-                    }`}>
+                    }`}
+                  >
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${
                         (event.actualSeatsTaken || 0) >= event.maxApplications
@@ -673,7 +664,8 @@ export default function EventDetail() {
                   <p
                     className={`text-xs mt-2 ${
                       theme === "dark" ? "text-gray-400" : "text-gray-600"
-                    }`}>
+                    }`}
+                  >
                     {event.availableSeats > 0
                       ? `${event.availableSeats} spots remaining`
                       : "Registration is full"}
@@ -687,7 +679,8 @@ export default function EventDetail() {
                     theme === "dark"
                       ? "bg-green-900/20 border-green-900/30 text-green-400"
                       : "bg-green-50 border-green-200 text-green-700"
-                  }`}>
+                  }`}
+                >
                   <CheckCircle className="w-6 h-6 mx-auto mb-2" />
                   <p className="font-medium">You're Registered!</p>
                 </div>
@@ -698,7 +691,8 @@ export default function EventDetail() {
                     theme === "dark"
                       ? "bg-red-900/20 border-red-900/30 text-red-400"
                       : "bg-red-50 border-red-200 text-red-700"
-                  }`}>
+                  }`}
+                >
                   <div className="w-6 h-6 mx-auto mb-2 rounded-full bg-red-500 flex items-center justify-center">
                     <span className="text-white text-sm">!</span>
                   </div>
@@ -717,7 +711,8 @@ export default function EventDetail() {
                         theme === "dark"
                           ? "bg-white text-black hover:bg-gray-100 disabled:bg-gray-700 disabled:text-gray-400"
                           : "bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-400 disabled:text-gray-200"
-                      }`}>
+                      }`}
+                    >
                       {isRegistering ? "Registering..." : "Register Now"}
                     </button>
                   ) : (
@@ -732,7 +727,8 @@ export default function EventDetail() {
                           ? "bg-white text-black hover:bg-gray-100"
                           : "bg-gray-900 text-white hover:bg-gray-800"
                       }`}
-                      disabled={userTeams.length > 0}>
+                      disabled={userTeams.length > 0}
+                    >
                       <UserPlus className="w-4 h-4 inline mr-2" />
                       {userTeams.length > 0
                         ? "Team Already Formed"
@@ -749,15 +745,17 @@ export default function EventDetail() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
           {/* Event Information */}
           <div
-            className={`lg:col-span-2 rounded-2xl p-6 border backdrop-blur-sm ${
+            className={`lg:col-span-2 rounded-2xl p-6 border backdrop-blur-md ${
               theme === "dark"
                 ? "bg-gray-900/80 border-gray-800/50"
                 : "bg-white/90 border-gray-200/50"
-            }`}>
+            }`}
+          >
             <h2
               className={`text-xl font-semibold mb-6 ${
                 theme === "dark" ? "text-white" : "text-gray-900"
-              }`}>
+              }`}
+            >
               Event Details
             </h2>
 
@@ -773,13 +771,15 @@ export default function EventDetail() {
                     <p
                       className={`text-sm font-medium ${
                         theme === "dark" ? "text-gray-400" : "text-gray-600"
-                      }`}>
+                      }`}
+                    >
                       Event Date
                     </p>
                     <p
                       className={`font-medium ${
                         theme === "dark" ? "text-white" : "text-gray-900"
-                      }`}>
+                      }`}
+                    >
                       {event.event_date
                         ? new Date(event.event_date).toLocaleDateString(
                             "en-US",
@@ -805,13 +805,15 @@ export default function EventDetail() {
                     <p
                       className={`text-sm font-medium ${
                         theme === "dark" ? "text-gray-400" : "text-gray-600"
-                      }`}>
+                      }`}
+                    >
                       Registration Deadline
                     </p>
                     <p
                       className={`font-medium ${
                         theme === "dark" ? "text-white" : "text-gray-900"
-                      }`}>
+                      }`}
+                    >
                       {event.registration_deadline
                         ? new Date(
                             event.registration_deadline
@@ -834,13 +836,15 @@ export default function EventDetail() {
                       <p
                         className={`text-sm font-medium ${
                           theme === "dark" ? "text-gray-400" : "text-gray-600"
-                        }`}>
+                        }`}
+                      >
                         Venue
                       </p>
                       <p
                         className={`font-medium ${
                           theme === "dark" ? "text-white" : "text-gray-900"
-                        }`}>
+                        }`}
+                      >
                         {event.venue}
                       </p>
                     </div>
@@ -857,13 +861,15 @@ export default function EventDetail() {
                     <p
                       className={`text-sm font-medium ${
                         theme === "dark" ? "text-gray-400" : "text-gray-600"
-                      }`}>
+                      }`}
+                    >
                       Max Participants
                     </p>
                     <p
                       className={`font-medium ${
                         theme === "dark" ? "text-white" : "text-gray-900"
-                      }`}>
+                      }`}
+                    >
                       {event.max_participants || "Unlimited"}
                     </p>
                   </div>
@@ -874,15 +880,17 @@ export default function EventDetail() {
 
           {/* Organizer Information */}
           <div
-            className={`rounded-2xl p-6 border backdrop-blur-sm ${
+            className={`rounded-2xl p-6 border backdrop-blur-md ${
               theme === "dark"
                 ? "bg-gray-900/80 border-gray-800/50"
                 : "bg-white/90 border-gray-200/50"
-            }`}>
+            }`}
+          >
             <h2
               className={`text-xl font-semibold mb-6 ${
                 theme === "dark" ? "text-white" : "text-gray-900"
-              }`}>
+              }`}
+            >
               Organizer Info
             </h2>
 
@@ -891,13 +899,15 @@ export default function EventDetail() {
                 <p
                   className={`text-sm font-medium mb-1 ${
                     theme === "dark" ? "text-gray-400" : "text-gray-600"
-                  }`}>
+                  }`}
+                >
                   Organizing Club
                 </p>
                 <p
                   className={`font-medium ${
                     theme === "dark" ? "text-white" : "text-gray-900"
-                  }`}>
+                  }`}
+                >
                   {event.organizing_club}
                 </p>
               </div>
@@ -907,20 +917,23 @@ export default function EventDetail() {
                   <p
                     className={`text-sm font-medium mb-1 ${
                       theme === "dark" ? "text-gray-400" : "text-gray-600"
-                    }`}>
+                    }`}
+                  >
                     Coordinator
                   </p>
                   <p
                     className={`font-medium ${
                       theme === "dark" ? "text-white" : "text-gray-900"
-                    }`}>
+                    }`}
+                  >
                     {event.coordinatorName}
                   </p>
                   {event.coordinatorDept && (
                     <p
                       className={`text-sm ${
                         theme === "dark" ? "text-gray-400" : "text-gray-600"
-                      }`}>
+                      }`}
+                    >
                       {event.coordinatorDept}
                     </p>
                   )}
@@ -932,13 +945,15 @@ export default function EventDetail() {
                   <p
                     className={`text-sm font-medium mb-1 ${
                       theme === "dark" ? "text-gray-400" : "text-gray-600"
-                    }`}>
+                    }`}
+                  >
                     Team Size
                   </p>
                   <p
                     className={`font-medium ${
                       theme === "dark" ? "text-white" : "text-gray-900"
-                    }`}>
+                    }`}
+                  >
                     {event.minTeamSize} - {event.maxTeamSize} members
                   </p>
                 </div>
@@ -951,15 +966,17 @@ export default function EventDetail() {
         {event.rules && event.rules.length > 0 && (
           <div className="mb-8">
             <div
-              className={`rounded-2xl p-6 border backdrop-blur-sm ${
+              className={`rounded-2xl p-6 border backdrop-blur-md ${
                 theme === "dark"
                   ? "bg-gray-900/80 border-gray-800/50"
                   : "bg-white/90 border-gray-200/50"
-              }`}>
+              }`}
+            >
               <h2
                 className={`text-xl font-semibold mb-6 flex items-center gap-3 ${
                   theme === "dark" ? "text-white" : "text-gray-900"
-                }`}>
+                }`}
+              >
                 <Award
                   className={`w-6 h-6 ${
                     theme === "dark" ? "text-blue-400" : "text-blue-600"
@@ -975,20 +992,23 @@ export default function EventDetail() {
                     className={`flex items-start gap-3 p-4 rounded-xl border transition-all duration-200 hover:shadow-md ${
                       theme === "dark"
                         ? "bg-gray-800/50 border-gray-700/50 hover:bg-gray-800/70"
-                        : "bg-gray-50/50 border-gray-200/50 hover:bg-gray-50/80"
-                    }`}>
+                        : "bg-gray-50/70 border-gray-200/50 hover:bg-gray-50/90"
+                    }`}
+                  >
                     <div
                       className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
                         theme === "dark"
                           ? "bg-blue-900/30 text-blue-400"
                           : "bg-blue-100 text-blue-600"
-                      }`}>
+                      }`}
+                    >
                       {index + 1}
                     </div>
                     <p
                       className={`text-sm leading-relaxed ${
                         theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
+                      }`}
+                    >
                       {rule}
                     </p>
                   </div>
@@ -1000,18 +1020,21 @@ export default function EventDetail() {
                   theme === "dark"
                     ? "bg-amber-900/20 border-amber-900/30"
                     : "bg-amber-50 border-amber-200"
-                }`}>
+                }`}
+              >
                 <p
                   className={`text-sm font-medium flex items-center gap-2 ${
                     theme === "dark" ? "text-amber-400" : "text-amber-700"
-                  }`}>
+                  }`}
+                >
                   <CheckCircle className="w-4 h-4" />
                   Important Notice
                 </p>
                 <p
                   className={`text-sm mt-2 ${
                     theme === "dark" ? "text-amber-300" : "text-amber-600"
-                  }`}>
+                  }`}
+                >
                   Please read all rules carefully before participating. The
                   organizers' and jury's decisions will be final and binding.
                 </p>
@@ -1020,19 +1043,36 @@ export default function EventDetail() {
           </div>
         )}
 
+{/* Coordinators Preview (clickable) */}
+<div className="mb-8">
+  <CoordinatorsSection className="col-span-full"
+    sample={
+      event?.coordinators && event.coordinators.length
+        ? event.coordinators
+        : [
+            // fallback preview. remove when API sends event.coordinators
+            { _id: "c1", name: "Arun Kumar", college: "Mepco Schlenk Engg College", mobile: "9876543210" },
+            { _id: "c2", name: "Divya Sharma", college: "PSG College of Technology", mobile: "9876501234" },
+            { _id: "c3", name: "Rahul Iyer", college: "Thiagarajar College of Engineering", mobile: "9000011122" },
+          ]
+    }
+  />
+</div>
         {/* User Teams Section for Group Events */}
         {event.registration_type === "group" && user && (
           <div className="mb-8">
             <div
-              className={`rounded-2xl p-6 border backdrop-blur-sm ${
+              className={`rounded-2xl p-6 border backdrop-blur-md ${
                 theme === "dark"
                   ? "bg-gray-900/80 border-gray-800/50"
                   : "bg-white/90 border-gray-200/50"
-              }`}>
+              }`}
+            >
               <h2
                 className={`text-xl font-semibold mb-4 ${
                   theme === "dark" ? "text-white" : "text-gray-900"
-                }`}>
+                }`}
+              >
                 Your Teams
               </h2>
 
@@ -1041,11 +1081,13 @@ export default function EventDetail() {
                   <div
                     className={`w-8 h-8 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-2 ${
                       theme === "dark" ? "border-gray-600" : "border-gray-300"
-                    }`}></div>
+                    }`}
+                  ></div>
                   <p
                     className={`text-sm ${
                       theme === "dark" ? "text-gray-400" : "text-gray-600"
-                    }`}>
+                    }`}
+                  >
                     Loading your teams...
                   </p>
                 </div>
@@ -1061,13 +1103,15 @@ export default function EventDetail() {
                             : "bg-green-50 border-green-200"
                           : theme === "dark"
                           ? "bg-gray-800/50 border-gray-700"
-                          : "bg-gray-50 border-gray-200"
-                      }`}>
+                          : "bg-gray-50/70 border-gray-200"
+                      }`}
+                    >
                       <div className="flex items-center justify-between mb-3">
                         <h3
                           className={`font-semibold ${
                             theme === "dark" ? "text-white" : "text-gray-900"
-                          }`}>
+                          }`}
+                        >
                           {team.teamName}
                         </h3>
 
@@ -1078,7 +1122,8 @@ export default function EventDetail() {
                                 theme === "dark"
                                   ? "bg-green-900/30 text-green-400"
                                   : "bg-green-100 text-green-700"
-                              }`}>
+                              }`}
+                            >
                               <CheckCircle className="w-4 h-4 inline mr-1" />
                               Registered
                             </span>
@@ -1090,7 +1135,8 @@ export default function EventDetail() {
                                   theme === "dark"
                                     ? "bg-white text-black hover:bg-gray-100"
                                     : "bg-gray-900 text-white hover:bg-gray-800"
-                                }`}>
+                                }`}
+                              >
                                 Register Team
                               </button>
 
@@ -1104,7 +1150,8 @@ export default function EventDetail() {
                                       theme === "dark"
                                         ? "bg-blue-900/20 text-blue-400 hover:bg-blue-900/30"
                                         : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                                    }`}>
+                                    }`}
+                                  >
                                     <UserPlus className="w-4 h-4 inline mr-1" />
                                     Add Members
                                   </button>
@@ -1114,7 +1161,8 @@ export default function EventDetail() {
                                       theme === "dark"
                                         ? "bg-red-900/20 text-red-400 hover:bg-red-900/30"
                                         : "bg-red-50 text-red-600 hover:bg-red-100"
-                                    }`}>
+                                    }`}
+                                  >
                                     <XCircle className="w-4 h-4 inline mr-1" />
                                     Discard Team
                                   </button>
@@ -1126,7 +1174,8 @@ export default function EventDetail() {
                                     theme === "dark"
                                       ? "bg-orange-900/20 text-orange-400 hover:bg-orange-900/30"
                                       : "bg-orange-50 text-orange-600 hover:bg-orange-100"
-                                  }`}>
+                                  }`}
+                                >
                                   <XCircle className="w-4 h-4 inline mr-1" />
                                   Leave Team
                                 </button>
@@ -1139,7 +1188,8 @@ export default function EventDetail() {
                       <div
                         className={`text-sm ${
                           theme === "dark" ? "text-gray-400" : "text-gray-600"
-                        }`}>
+                        }`}
+                      >
                         <p className="mb-2">
                           <strong>Leader:</strong> {team.leader.name}
                         </p>
@@ -1165,7 +1215,8 @@ export default function EventDetail() {
                 <p
                   className={`text-center py-4 ${
                     theme === "dark" ? "text-gray-400" : "text-gray-600"
-                  }`}>
+                  }`}
+                >
                   You haven't formed any teams for this event yet.
                 </p>
               )}
@@ -1178,18 +1229,21 @@ export default function EventDetail() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
               className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setShowTeamForm(false)}></div>
+              onClick={() => setShowTeamForm(false)}
+            ></div>
 
             <div
-              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-sm p-6 ${
+              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-md p-6 ${
                 theme === "dark"
                   ? "bg-gray-900/95 border-gray-800/50"
                   : "bg-white/95 border-gray-200/50"
-              }`}>
+              }`}
+            >
               <h3
                 className={`text-xl font-semibold mb-6 ${
                   theme === "dark" ? "text-white" : "text-gray-900"
-                }`}>
+                }`}
+              >
                 Create Team for {event.title}
               </h3>
 
@@ -1199,7 +1253,8 @@ export default function EventDetail() {
                   <label
                     className={`block text-sm font-medium mb-2 ${
                       theme === "dark" ? "text-gray-300" : "text-gray-700"
-                    }`}>
+                    }`}
+                  >
                     Team Name
                   </label>
                   <input
@@ -1209,7 +1264,7 @@ export default function EventDetail() {
                     placeholder="Enter your team name"
                     className={`w-full px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 ${
                       theme === "dark"
-                        ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600"
+                        ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
                         : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20"
                     }`}
                   />
@@ -1220,11 +1275,12 @@ export default function EventDetail() {
                   <label
                     className={`block text-sm font-medium mb-2 ${
                       theme === "dark" ? "text-gray-300" : "text-gray-700"
-                    }`}>
+                    }`}
+                  >
                     Search and Invite Team Members
                   </label>
 
-                  {/* Search Input */}
+                    {/* Search Input */}
                   <div className="relative mb-4">
                     <input
                       type="text"
@@ -1236,7 +1292,7 @@ export default function EventDetail() {
                       placeholder="Search by name or email..."
                       className={`w-full px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 ${
                         theme === "dark"
-                          ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600"
+                          ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
                           : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20"
                       }`}
                     />
@@ -1248,7 +1304,8 @@ export default function EventDetail() {
                           theme === "dark"
                             ? "bg-gray-800 border-gray-700"
                             : "bg-white border-gray-200"
-                        }`}>
+                        }`}
+                      >
                         {searchResults.map((user) => (
                           <button
                             key={user._id}
@@ -1257,14 +1314,16 @@ export default function EventDetail() {
                               theme === "dark"
                                 ? "hover:bg-gray-700 border-gray-700 text-white"
                                 : "hover:bg-gray-50 border-gray-100 text-gray-900"
-                            }`}>
+                            }`}
+                          >
                             <div className="font-medium">{user.name}</div>
                             <div
                               className={`text-sm ${
                                 theme === "dark"
                                   ? "text-gray-400"
                                   : "text-gray-600"
-                              }`}>
+                              }`}
+                            >
                               {user.email} • {user.dept} • {user.year}
                             </div>
                           </button>
@@ -1278,7 +1337,8 @@ export default function EventDetail() {
                           theme === "dark"
                             ? "bg-gray-800 border-gray-700 text-gray-400"
                             : "bg-white border-gray-200 text-gray-600"
-                        }`}>
+                        }`}
+                      >
                         Searching...
                       </div>
                     )}
@@ -1290,7 +1350,8 @@ export default function EventDetail() {
                       <label
                         className={`block text-sm font-medium mb-2 ${
                           theme === "dark" ? "text-gray-300" : "text-gray-700"
-                        }`}>
+                        }`}
+                      >
                         Selected Team Members ({selectedUsers.length})
                       </label>
                       <div className="space-y-2">
@@ -1299,16 +1360,18 @@ export default function EventDetail() {
                             key={user._id}
                             className={`flex items-center justify-between p-3 rounded-xl ${
                               theme === "dark"
-                                ? "bg-gray-800/50"
+                                ? "bg-gray-800/60"
                                 : "bg-gray-100/80"
-                            }`}>
+                            }`}
+                          >
                             <div>
                               <div
                                 className={`font-medium ${
                                   theme === "dark"
                                     ? "text-white"
                                     : "text-gray-900"
-                                }`}>
+                                }`}
+                              >
                                 {user.name}
                               </div>
                               <div
@@ -1316,7 +1379,8 @@ export default function EventDetail() {
                                   theme === "dark"
                                     ? "text-gray-400"
                                     : "text-gray-600"
-                                }`}>
+                                }`}
+                              >
                                 {user.email}
                               </div>
                             </div>
@@ -1326,7 +1390,8 @@ export default function EventDetail() {
                                 theme === "dark"
                                   ? "text-red-400 hover:bg-red-900/20"
                                   : "text-red-600 hover:bg-red-50"
-                              }`}>
+                              }`}
+                            >
                               <XCircle size={18} />
                             </button>
                           </div>
@@ -1344,7 +1409,8 @@ export default function EventDetail() {
                       theme === "dark"
                         ? "bg-gray-800 text-gray-300 hover:bg-gray-700"
                         : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}>
+                    }`}
+                  >
                     Cancel
                   </button>
                   <button
@@ -1354,7 +1420,8 @@ export default function EventDetail() {
                       theme === "dark"
                         ? "bg-white text-black hover:bg-gray-100 disabled:bg-gray-700 disabled:text-gray-400"
                         : "bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-400"
-                    }`}>
+                    }`}
+                  >
                     {isCreatingTeam ? (
                       "Creating..."
                     ) : (
@@ -1375,32 +1442,35 @@ export default function EventDetail() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
               className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setAddMembersTeamId(null)}></div>
+              onClick={() => setAddMembersTeamId(null)}
+            ></div>
 
             <div
-              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-sm p-6 ${
+              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-md p-6 ${
                 theme === "dark"
                   ? "bg-gray-900/95 border-gray-800/50"
                   : "bg-white/95 border-gray-200/50"
-              }`}>
+              }`}
+            >
               <h3
                 className={`text-xl font-semibold mb-6 ${
                   theme === "dark" ? "text-white" : "text-gray-900"
-                }`}>
+                }`}
+              >
                 Add Members to Team
               </h3>
 
               <div className="space-y-4">
-                {/* User Search and Selection */}
+                {/* Search */}
                 <div>
                   <label
                     className={`block text-sm font-medium mb-2 ${
                       theme === "dark" ? "text-gray-300" : "text-gray-700"
-                    }`}>
+                    }`}
+                  >
                     Search and Invite Team Members
                   </label>
 
-                  {/* Search Input */}
                   <div className="relative mb-4">
                     <input
                       type="text"
@@ -1412,19 +1482,19 @@ export default function EventDetail() {
                       placeholder="Search by name or email..."
                       className={`w-full px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 ${
                         theme === "dark"
-                          ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600"
+                          ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
                           : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20"
                       }`}
                     />
 
-                    {/* Search Results */}
                     {searchResults.length > 0 && (
                       <div
                         className={`absolute top-full left-0 right-0 mt-1 rounded-xl border z-10 max-h-48 overflow-y-auto ${
                           theme === "dark"
                             ? "bg-gray-800 border-gray-700"
                             : "bg-white border-gray-200"
-                        }`}>
+                        }`}
+                      >
                         {searchResults.map((user) => (
                           <button
                             key={user._id}
@@ -1433,14 +1503,16 @@ export default function EventDetail() {
                               theme === "dark"
                                 ? "hover:bg-gray-700 border-gray-700 text-white"
                                 : "hover:bg-gray-50 border-gray-100 text-gray-900"
-                            }`}>
+                            }`}
+                          >
                             <div className="font-medium">{user.name}</div>
                             <div
                               className={`text-sm ${
                                 theme === "dark"
                                   ? "text-gray-400"
                                   : "text-gray-600"
-                              }`}>
+                              }`}
+                            >
                               {user.email} • {user.dept} • {user.year}
                             </div>
                           </button>
@@ -1454,20 +1526,23 @@ export default function EventDetail() {
                           theme === "dark"
                             ? "bg-gray-800 border-gray-700"
                             : "bg-white border-gray-200"
-                        }`}>
+                        }`}
+                      >
                         <div className="text-center">
                           <div
                             className={`w-6 h-6 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-2 ${
                               theme === "dark"
                                 ? "border-gray-600"
                                 : "border-gray-300"
-                            }`}></div>
+                            }`}
+                          ></div>
                           <p
                             className={`text-sm ${
                               theme === "dark"
                                 ? "text-gray-400"
                                 : "text-gray-600"
-                            }`}>
+                            }`}
+                          >
                             Searching...
                           </p>
                         </div>
@@ -1482,7 +1557,8 @@ export default function EventDetail() {
                     <label
                       className={`block text-sm font-medium mb-2 ${
                         theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
+                      }`}
+                    >
                       Selected Members ({selectedUsers.length})
                     </label>
                     <div className="space-y-2 max-h-32 overflow-y-auto">
@@ -1491,16 +1567,18 @@ export default function EventDetail() {
                           key={user._id}
                           className={`flex items-center justify-between p-3 rounded-lg ${
                             theme === "dark"
-                              ? "bg-gray-800/50"
+                              ? "bg-gray-800/60"
                               : "bg-gray-100/80"
-                          }`}>
+                          }`}
+                        >
                           <div>
                             <div
                               className={`font-medium ${
                                 theme === "dark"
                                   ? "text-white"
                                   : "text-gray-900"
-                              }`}>
+                              }`}
+                            >
                               {user.name}
                             </div>
                             <div
@@ -1508,13 +1586,15 @@ export default function EventDetail() {
                                 theme === "dark"
                                   ? "text-gray-400"
                                   : "text-gray-600"
-                              }`}>
+                              }`}
+                            >
                               {user.email}
                             </div>
                           </div>
                           <button
                             onClick={() => removeUserFromTeam(user._id)}
-                            className={`text-red-500 hover:text-red-600 transition-colors`}>
+                            className={`text-red-500 hover:text-red-600 transition-colors`}
+                          >
                             <XCircle className="w-5 h-5" />
                           </button>
                         </div>
@@ -1536,7 +1616,8 @@ export default function EventDetail() {
                       theme === "dark"
                         ? "bg-gray-800 text-gray-300 hover:bg-gray-700"
                         : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}>
+                    }`}
+                  >
                     Cancel
                   </button>
                   <button
@@ -1546,7 +1627,8 @@ export default function EventDetail() {
                       theme === "dark"
                         ? "bg-white text-black hover:bg-gray-100"
                         : "bg-gray-900 text-white hover:bg-gray-800"
-                    }`}>
+                    }`}
+                  >
                     {isCreatingTeam ? (
                       <div className="flex items-center justify-center">
                         <div className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin mr-2"></div>
@@ -1574,19 +1656,22 @@ export default function EventDetail() {
                 setShowRegistrationModal(false);
                 setActionType("");
                 setTeamToDelete(null);
-              }}></div>
+              }}
+            ></div>
 
             <div
-              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-sm p-6 ${
+              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-md p-6 ${
                 theme === "dark"
                   ? "bg-gray-900/95 border-gray-800/50"
                   : "bg-white/95 border-gray-200/50"
-              }`}>
+              }`}
+            >
               <div className="text-center">
                 <div
                   className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
                     theme === "dark" ? "bg-blue-900/20" : "bg-blue-50"
-                  }`}>
+                  }`}
+                >
                   <CheckCircle
                     className={`w-8 h-8 ${
                       theme === "dark" ? "text-blue-400" : "text-blue-500"
@@ -1597,7 +1682,8 @@ export default function EventDetail() {
                 <h3
                   className={`text-xl font-semibold mb-2 ${
                     theme === "dark" ? "text-white" : "text-gray-900"
-                  }`}>
+                  }`}
+                >
                   Confirm{" "}
                   {actionType === "register"
                     ? "Team Registration"
@@ -1607,7 +1693,8 @@ export default function EventDetail() {
                 <p
                   className={`mb-6 ${
                     theme === "dark" ? "text-gray-300" : "text-gray-600"
-                  }`}>
+                  }`}
+                >
                   To confirm your{" "}
                   {actionType === "register"
                     ? "team registration"
@@ -1619,9 +1706,9 @@ export default function EventDetail() {
                   <label
                     className={`block text-sm font-medium mb-2 ${
                       theme === "dark" ? "text-gray-300" : "text-gray-700"
-                    }`}>
-                    Event Name:{" "}
-                    <span className="font-semibold">{event?.title}</span>
+                    }`}
+                  >
+                    Event Name: <span className="font-semibold">{event?.title}</span>
                   </label>
                   <input
                     type="text"
@@ -1655,7 +1742,8 @@ export default function EventDetail() {
                       theme === "dark"
                         ? "bg-gray-800 text-gray-300 hover:bg-gray-700"
                         : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}>
+                    }`}
+                  >
                     Cancel
                   </button>
                   <button
@@ -1675,7 +1763,8 @@ export default function EventDetail() {
                         : theme === "dark"
                         ? "bg-blue-600 text-white hover:bg-blue-700"
                         : "bg-blue-600 text-white hover:bg-blue-700"
-                    }`}>
+                    }`}
+                  >
                     {isRegistering
                       ? "Registering..."
                       : `Confirm ${
@@ -1690,24 +1779,27 @@ export default function EventDetail() {
           </div>
         )}
 
-        {/* Confirmation Modal for Team Deletion */}
+        {/* Confirmation Modal for Team Deletion / Leave */}
         {showConfirmModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
               className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={cancelDeleteTeam}></div>
+              onClick={cancelDeleteTeam}
+            ></div>
 
             <div
-              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-sm p-6 ${
+              className={`relative w-full max-w-md rounded-2xl border backdrop-blur-md p-6 ${
                 theme === "dark"
                   ? "bg-gray-900/95 border-gray-800/50"
                   : "bg-white/95 border-gray-200/50"
-              }`}>
+              }`}
+            >
               <div className="text-center">
                 <div
                   className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
                     theme === "dark" ? "bg-red-900/20" : "bg-red-50"
-                  }`}>
+                  }`}
+                >
                   <XCircle
                     className={`w-8 h-8 ${
                       theme === "dark" ? "text-red-400" : "text-red-500"
@@ -1718,14 +1810,16 @@ export default function EventDetail() {
                 <h3
                   className={`text-xl font-semibold mb-2 ${
                     theme === "dark" ? "text-white" : "text-gray-900"
-                  }`}>
+                  }`}
+                >
                   {actionType === "delete" ? "Discard Team?" : "Leave Team?"}
                 </h3>
 
                 <p
                   className={`text-sm mb-6 ${
                     theme === "dark" ? "text-gray-300" : "text-gray-600"
-                  }`}>
+                  }`}
+                >
                   {actionType === "delete"
                     ? "Are you sure you want to discard this team? This action cannot be undone and all team members will be removed."
                     : "Are you sure you want to leave this team? You will be removed from the team and won't be able to participate with them."}
@@ -1738,7 +1832,8 @@ export default function EventDetail() {
                       theme === "dark"
                         ? "bg-gray-800 text-gray-300 hover:bg-gray-700"
                         : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}>
+                    }`}
+                  >
                     Cancel
                   </button>
                   <button
@@ -1751,7 +1846,8 @@ export default function EventDetail() {
                         : theme === "dark"
                         ? "bg-orange-900/20 text-orange-400 hover:bg-orange-900/30"
                         : "bg-orange-50 text-orange-600 hover:bg-orange-100"
-                    }`}>
+                    }`}
+                  >
                     <XCircle className="w-4 h-4 inline mr-2" />
                     {actionType === "delete" ? "Discard Team" : "Leave Team"}
                   </button>

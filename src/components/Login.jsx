@@ -6,6 +6,7 @@ import { useToast } from "../hooks/useToast";
 import { useTheme } from "../contexts/ThemeContext";
 import ForgotPassword from "./ForgotPassword";
 import { Mail, Lock, AlertCircle } from "lucide-react";
+import LiveLoginFestivalBackground from "./LiveLoginFestivalBackground";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -57,12 +58,19 @@ export default function Login() {
   }
 
   return (
-    <main
-      className={`min-h-screen flex items-center justify-center px-4 py-12 transition-all duration-300 ${
-        theme === "dark" 
-          ? "bg-black" 
-          : "bg-gray-50"
-      }`}>
+    <main className="relative min-h-screen flex items-center justify-center">
+      <LiveLoginFestivalBackground
+        theme={"dark"}            // or from your ThemeContext
+        intensity={1}
+        spotlight={{ xPct: 50, yPct: 40, radius: 420 }}
+        accent="#66e3ff"         // optional: your brand accent for the mandala
+      />
+
+      <div className="relative z-10 w-full max-w-md rounded-2xl border
+                      backdrop-blur-md p-6
+                      bg-white/70 dark:bg-neutral-900/70
+                      border-gray-200/50 dark:border-neutral-800/60">
+      
       <div className="w-full max-w-md">
         {/* Modern glass-morphism container */}
         <div
@@ -226,6 +234,7 @@ export default function Login() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </main>
   );

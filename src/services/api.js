@@ -3,7 +3,7 @@ let API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.PROD
     ? "https://legacy-backend-kgk4.onrender.com"
-    : ""); // Always use relative path in dev
+    : "http://localhost:8080"); // Use backend server in dev
 
 // Only add protocol in production if missing
 if (API_BASE_URL && !API_BASE_URL.startsWith("http") && import.meta.env.PROD) {
