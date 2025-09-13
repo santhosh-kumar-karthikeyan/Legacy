@@ -696,20 +696,6 @@ export default function CollegeRegistrations() {
               {/* Other Solo Registrations - Show for admins and coordinators with others' data */}
               {(userRole === "admin" || userRole === "coordinator") && (
                 <>
-                  <div
-                    className={`border-t ${
-                      theme === "dark" ? "border-gray-800" : "border-gray-200"
-                    } my-6`}>
-                    <div className="py-4 px-6">
-                      <h2
-                        className={`text-xl font-semibold ${
-                          theme === "dark" ? "text-white" : "text-gray-900"
-                        }`}>
-                        Other Coordinators' Solo Registrations (
-                        {otherSoloRegistrations.length})
-                      </h2>
-                    </div>
-                  </div>
                   {otherSoloRegistrations.length > 0 ? (
                     <>
                       <SoloRegistrationTable
@@ -762,20 +748,6 @@ export default function CollegeRegistrations() {
               {/* Other Team Registrations - Show for admins and coordinators with others' data */}
               {(userRole === "admin" || userRole === "coordinator") && (
                 <>
-                  <div
-                    className={`border-t ${
-                      theme === "dark" ? "border-gray-800" : "border-gray-200"
-                    } my-6`}>
-                    <div className="py-4 px-6">
-                      <h2
-                        className={`text-xl font-semibold ${
-                          theme === "dark" ? "text-white" : "text-gray-900"
-                        }`}>
-                        Other Coordinators' Team Registrations (
-                        {otherTeamRegistrations.length})
-                      </h2>
-                    </div>
-                  </div>
                   {otherTeamRegistrations.length > 0 ? (
                     <>
                       <TeamRegistrationTable
