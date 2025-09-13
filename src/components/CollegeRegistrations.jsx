@@ -161,33 +161,6 @@ export default function CollegeRegistrations() {
     (team) => team.registrantId !== currentUserId
   );
 
-  // Debug log the separation
-  console.log("=== Registration Separation Debug ===");
-  console.log("Current User ID:", currentUserId, "Type:", typeof currentUserId);
-  console.log("All solo registrations with registrantIds:");
-  filteredSoloRegistrations.forEach((r, i) => {
-    console.log(`Solo ${i + 1}:`, {
-      participantName: r.participantName,
-      registrantId: r.registrantId,
-      registrantIdType: typeof r.registrantId,
-      isOwn: r.registrantId === currentUserId,
-    });
-  });
-  console.log("All team registrations with registrantIds:");
-  filteredTeamRegistrations.forEach((t, i) => {
-    console.log(`Team ${i + 1}:`, {
-      teamName: t.teamName,
-      registrantId: t.registrantId,
-      registrantIdType: typeof t.registrantId,
-      isOwn: t.registrantId === currentUserId,
-    });
-  });
-  console.log("Own solo count:", ownSoloRegistrations.length);
-  console.log("Other solo count:", otherSoloRegistrations.length);
-  console.log("Own team count:", ownTeamRegistrations.length);
-  console.log("Other team count:", otherTeamRegistrations.length);
-  console.log("=====================================");
-
   // Event handlers
   useEffect(() => {
     fetchEvents();
@@ -735,28 +708,10 @@ export default function CollegeRegistrations() {
                         Other Coordinators' Solo Registrations (
                         {otherSoloRegistrations.length})
                       </h2>
-                      <p className="text-sm text-gray-500">
-                        Debug: userRole="{userRole}", otherCount=
-                        {otherSoloRegistrations.length}
-                      </p>
                     </div>
                   </div>
                   {otherSoloRegistrations.length > 0 ? (
                     <>
-                      <div className="mb-4 p-4 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
-                        <p className="text-sm">
-                          Debug: Found {otherSoloRegistrations.length} other
-                          solo registrations
-                        </p>
-                        <ul className="text-xs mt-2">
-                          {otherSoloRegistrations.slice(0, 3).map((reg, i) => (
-                            <li key={i}>
-                              {reg.participantName} (registrant:{" "}
-                              {reg.registrantId})
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
                       <SoloRegistrationTable
                         registrations={otherSoloRegistrations}
                         title="Other Coordinators' Solo Registrations"
@@ -819,27 +774,10 @@ export default function CollegeRegistrations() {
                         Other Coordinators' Team Registrations (
                         {otherTeamRegistrations.length})
                       </h2>
-                      <p className="text-sm text-gray-500">
-                        Debug: userRole="{userRole}", otherCount=
-                        {otherTeamRegistrations.length}
-                      </p>
                     </div>
                   </div>
                   {otherTeamRegistrations.length > 0 ? (
                     <>
-                      <div className="mb-4 p-4 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
-                        <p className="text-sm">
-                          Debug: Found {otherTeamRegistrations.length} other
-                          team registrations
-                        </p>
-                        <ul className="text-xs mt-2">
-                          {otherTeamRegistrations.slice(0, 3).map((team, i) => (
-                            <li key={i}>
-                              {team.teamName} (registrant: {team.registrantId})
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
                       <TeamRegistrationTable
                         teams={otherTeamRegistrations}
                         title="Other Coordinators' Team Registrations"
