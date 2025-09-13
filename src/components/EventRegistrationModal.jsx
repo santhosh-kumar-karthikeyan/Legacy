@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { X, Info } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
-import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
-import { apiService } from "../services/api";
-import registrationAPI from "../api/registrationAPI";
+import { apiService, registrationAPI } from "../services/api";
 
 /*
   Modal version of EventRegistrationForm.
@@ -21,10 +19,10 @@ import registrationAPI from "../api/registrationAPI";
 */
 export default function EventRegistrationModal({ isOpen, onClose, onSuccess }) {
   const { theme } = useTheme();
-  const { user } = useAuth();
   const { showToast } = useToast();
 
   const [allEvents, setAllEvents] = useState([]);
+  const [registeredEvents, setRegisteredEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [registrationFormData, setRegistrationFormData] = useState({
@@ -324,21 +322,57 @@ export default function EventRegistrationModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     if (!isOpen) return; // only load when opened
     let ignore = false;
-    const fetchEvents = async () => {
+    const fetchEventsAndRegistrations = async () => {
       try {
         setLoading(true);
-        const response = await apiService.get("/api/v1/events");
-        if (!ignore && response?.success) {
-          setAllEvents(response.events || []);
+
+        // Fetch all events
+        const eventsResponse = await apiService.get("/api/v1/events");
+
+        // Fetch college registrations to check what events are already taken
+        const registrationsResponse = await apiService.get(
+          "/api/v1/registration/college"
+        );
+
+        if (
+          !ignore &&
+          eventsResponse?.success &&
+          registrationsResponse?.success
+        ) {
+          const allEventsData = eventsResponse.events || [];
+          const collegeRegistrations = [
+            ...(registrationsResponse.data?.soloRegistrations || []),
+            ...(registrationsResponse.data?.teamRegistrations || []),
+          ];
+
+          // Get event IDs that the college has already registered for
+          const registeredEventIds = collegeRegistrations.map(
+            (reg) => reg.eventId
+          );
+          setRegisteredEvents(registeredEventIds);
+
+          // Filter out events that are already registered by the college
+          const availableEvents = allEventsData.filter(
+            (event) =>
+              event.isActive &&
+              !event.isArchived &&
+              !registeredEventIds.includes(event._id)
+          );
+
+          setAllEvents(availableEvents);
         }
       } catch (e) {
         console.error(e);
-        showToast("Failed to load events", "error");
+        if (!ignore) {
+          showToast("Failed to load events", "error");
+        }
       } finally {
-        !ignore && setLoading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
-    fetchEvents();
+    fetchEventsAndRegistrations();
     return () => {
       ignore = true;
     };
@@ -640,6 +674,53 @@ export default function EventRegistrationModal({ isOpen, onClose, onSuccess }) {
                     </option>
                   ))}
                 </select>
+
+                {/* College Registration Restriction Info */}
+                {registeredEvents.length > 0 && (
+                  <div
+                    className={`mt-3 p-3 rounded-lg ${
+                      theme === "dark"
+                        ? "bg-blue-900/20 border-blue-700"
+                        : "bg-blue-50 border-blue-200"
+                    } border`}>
+                    <div className="flex items-start gap-2">
+                      <Info className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p
+                          className={`text-sm font-medium ${
+                            theme === "dark" ? "text-blue-200" : "text-blue-800"
+                          }`}>
+                          College Registration Policy
+                        </p>
+                        <p
+                          className={`text-xs mt-1 ${
+                            theme === "dark" ? "text-blue-300" : "text-blue-700"
+                          }`}>
+                          Your college has already registered for{" "}
+                          {registeredEvents.length} event(s). Only events
+                          available for new registrations are shown above.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {allEvents.length === 0 && !loading && (
+                  <div
+                    className={`mt-3 p-4 rounded-lg text-center ${
+                      theme === "dark"
+                        ? "bg-gray-800 border-gray-700"
+                        : "bg-gray-50 border-gray-200"
+                    } border`}>
+                    <p
+                      className={`text-sm ${
+                        theme === "dark" ? "text-gray-400" : "text-gray-600"
+                      }`}>
+                      No events available for registration. Your college may
+                      have already registered for all available events.
+                    </p>
+                  </div>
+                )}
               </div>
               {registrationFormData.eventType === "group" && (
                 <>

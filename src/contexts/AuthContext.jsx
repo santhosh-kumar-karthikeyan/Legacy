@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { authAPI } from "../services/api";
+import { apiService } from "../services/api";
 import { AuthContext } from "./AuthContextProvider";
 
 export const AuthProvider = ({ children }) => {
@@ -11,22 +11,17 @@ export const AuthProvider = ({ children }) => {
     checkAuthStatus();
   }, []);
 
-  const checkAuthStatus = async () => {
+    const checkAuthStatus = async () => {
     try {
-      console.log("Checking auth status...");
-      const response = await authAPI.loadUser();
-      console.log("Auth response:", response);
-      if (response.success) {
-        console.log("User loaded:", response.user);
+      const response = await apiService.get("/api/v1/user/load");
+      if (response.success && response.user) {
         setUser(response.user);
         setIsAuthenticated(true);
       } else {
-        console.log("Auth check failed:", response);
         setUser(null);
         setIsAuthenticated(false);
       }
-    } catch (error) {
-      console.log("Auth check error:", error);
+    } catch {
       setUser(null);
       setIsAuthenticated(false);
     } finally {
@@ -36,7 +31,10 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     try {
-      const response = await authAPI.signin(credentials);
+      const response = await apiService.post(
+        "/api/v1/user/signin",
+        credentials
+      );
       if (response.success) {
         await checkAuthStatus(); // Refresh user data
         return { success: true, message: "Login successful!" };
@@ -51,26 +49,37 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = async () => {
+    const logout = async () => {
     try {
-      await authAPI.signout();
+      // Call backend signout endpoint to clear server-side session/cookies
+      await apiService.get("/api/v1/user/signout");
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      // Clear all client-side auth data using the API service method
+      apiService.clearAuth();
+
+      // Reset auth state
       setUser(null);
       setIsAuthenticated(false);
-      return { success: true, message: "Logged out successfully" };
-    } catch {
-      return { success: false, message: "Error logging out" };
+      setIsLoading(false);
+
+      console.log("User logged out successfully");
     }
   };
 
   const signup = async (userData) => {
     try {
-      const response = await authAPI.signup(userData);
-      return {
-        success: response.success,
-        message:
-          response.message ||
-          (response.success ? "Signup successful!" : "Signup failed"),
-      };
+      const response = await apiService.post("/api/v1/user/signup", userData);
+      if (response.success) {
+        return {
+          success: true,
+          message:
+            "Signup successful! Please check your email to verify your account.",
+        };
+      } else {
+        return { success: false, message: response.message || "Signup failed" };
+      }
     } catch {
       return {
         success: false,

@@ -26,15 +26,12 @@ import {
 import EventRegistration from "./components/EventRegistration";
 import EventRegistrationForm from "./components/EventRegistrationForm";
 import EventDetail from "./components/EventDetail";
-import TeamInvite from "./components/TeamInvite";
 import MyRegistrations from "./components/MyRegistrations";
 import CollegeRegistrations from "./components/CollegeRegistrations";
 import ToastContainer from "./components/ToastContainer";
 import ViewRegistrations from "./components/ViewRegistrations";
 
 export default function App() {
-
-
   return (
     <ThemeProvider>
       <ToastProvider>
@@ -45,7 +42,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/auth/signin" element={<Login />} />
-              { <Route path="/auth/signup" element={<Signup />} /> }
+              {<Route path="/auth/signup" element={<Signup />} />}
               <Route
                 path="/auth/reset-password/:token"
                 element={<ResetPassword />}
@@ -154,7 +151,6 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/invite/:token" element={<TeamInvite />} />
             </Routes>
             <ToastContainer />
           </Router>

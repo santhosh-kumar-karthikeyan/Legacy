@@ -16,7 +16,6 @@ import AdminsByClub from "./AdminsByClub";
 import SuperAdminDashboard from "./SuperAdminDashboard";
 import AdminDashboard from "./AdminDashboard";
 import Enroll from "./Enroll";
-import Notifications from "./Notifications";
 import LiveAuroraWavesBackground from "./LiveAuroraWavesBackground";
 import TeamManagement from "./TeamManagement";
 import EventDetail from "./EventDetail";
@@ -28,7 +27,6 @@ import ToastContainer from "./ToastContainer";
 import SuperAdminDashboardV2 from "./SuperAdminDashboardV2";
 import SuperAdminEventDetail from "./SuperAdminEventDetail";
 import EventRegistrations from "./EventRegistrations";
-import TeamInvite from "./TeamInvite";
 import CoordinatorsPage from "./CoordinatorsPage";
 import CoordinatorsSection from "./CoordinatorsSection";
 import PosterCarousel from "./PosterCarousel";
@@ -47,7 +45,6 @@ export {
   CoordinatorsSection,
   AdminInviteAccept,
   AdminSignup,
-  TeamInvite,
   CreateEvent,
   LiveFestivalBackground,
   EventRegistrations,
@@ -61,7 +58,6 @@ export {
   SuperAdminDashboardV2,
   SuperAdminEventDetail,
   AdminDashboard,
-  Notifications,
   TeamManagement,
   MaintenancePage,
   EventDetail,

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
-import teamAPI from "../api/teamAPI";
+import { teamAPI } from "../services/api";
 
 const TeamInvite = () => {
   const { token } = useParams();

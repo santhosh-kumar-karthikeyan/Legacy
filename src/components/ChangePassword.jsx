@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useToast } from "../hooks/useToast";
-import { userAPI } from "../services/userAPI";
+import { userAPI } from "../services/api";
 import { Eye, EyeOff, Lock, Check, X } from "lucide-react";
 
 export default function ChangePassword({ isOpen, onClose }) {

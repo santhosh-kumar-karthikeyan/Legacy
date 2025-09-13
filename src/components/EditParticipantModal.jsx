@@ -14,6 +14,7 @@ export default function EditParticipantModal({
   const { theme } = useTheme();
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [events, setEvents] = useState([]);
   const [formData, setFormData] = useState({
     participantName: "",
     participantEmail: "",
@@ -23,6 +24,8 @@ export default function EditParticipantModal({
     level: "",
     gender: "",
     mobile: "",
+    eventId: "",
+    eventName: "",
   });
 
   // Education data (copied from EventRegistrationModal for consistency)
@@ -195,6 +198,28 @@ export default function EditParticipantModal({
     return level && degree ? educationData[level]?.[degree]?.years || [] : [];
   };
 
+  // Fetch events when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      const fetchEvents = async () => {
+        try {
+          const response = await apiService.get("/api/v1/events");
+          if (response.success) {
+            // Filter to only show active, non-archived events
+            const filteredEvents = (response.events || []).filter(
+              (event) => event.isActive && !event.isArchived
+            );
+            setEvents(filteredEvents);
+          }
+        } catch (error) {
+          console.error("Error fetching events:", error);
+          showToast("Failed to fetch events", "error");
+        }
+      };
+      fetchEvents();
+    }
+  }, [isOpen, showToast]);
+
   // Initialize form data when participant changes
   useEffect(() => {
     if (participant && isOpen) {
@@ -207,6 +232,8 @@ export default function EditParticipantModal({
         level: participant.level || "",
         gender: participant.gender || "",
         mobile: participant.mobile || "",
+        eventId: participant.eventId || "",
+        eventName: participant.eventName || "",
       });
     }
   }, [participant, isOpen]);
@@ -237,15 +264,34 @@ export default function EditParticipantModal({
     setLoading(true);
 
     try {
-      const endpoint =
-        registrationType === "solo"
-          ? `/api/v1/registration/solo/${participant._id}`
-          : `/api/v1/registration/team/${participant.teamId}/member/${participant._id}`;
+      let endpoint;
+
+      if (registrationType === "solo") {
+        endpoint = `/api/v1/registration/solo/${participant._id}`;
+      } else if (registrationType === "team-member") {
+        endpoint = `/api/v1/registration/team/${participant.teamId}/member/${participant._id}`;
+      } else {
+        // For "team" type (whole team edit)
+        endpoint = `/api/v1/registration/solo/${participant._id}`;
+      }
 
       const response = await apiService.put(endpoint, formData);
 
       if (response.success) {
-        showToast("Participant details updated successfully!", "success");
+        // If this was a team member and the event was changed,
+        // trigger a refresh to update event availability
+        if (
+          registrationType === "team-member" &&
+          formData.eventId !== participant.eventId
+        ) {
+          showToast(
+            "Member event updated - portal refreshed for new event availability!",
+            "success"
+          );
+        } else {
+          showToast("Participant details updated successfully!", "success");
+        }
+
         onSuccess();
         onClose();
       } else {
@@ -266,6 +312,27 @@ export default function EditParticipantModal({
   };
 
   if (!isOpen) return null;
+
+  const resetForm = () => {
+    setFormData({
+      participantName: "",
+      participantEmail: "",
+      department: "",
+      degree: "",
+      year: "",
+      level: "",
+      gender: "",
+      mobile: "",
+      eventId: "",
+      eventName: "",
+    });
+    setEvents([]);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -305,7 +372,7 @@ export default function EditParticipantModal({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className={`p-2 rounded-lg transition-colors ${
               theme === "dark"
                 ? "hover:bg-gray-800 text-gray-400"
@@ -413,6 +480,70 @@ export default function EditParticipantModal({
                   <option value="Other">Other</option>
                 </select>
               </div>
+            </div>
+          </div>
+
+          {/* Event Information */}
+          <div className="space-y-4">
+            <h3
+              className={`font-semibold ${
+                theme === "dark" ? "text-white" : "text-gray-900"
+              }`}>
+              Event Information
+            </h3>
+
+            <div>
+              <label
+                className={`block text-sm font-medium mb-2 ${
+                  theme === "dark" ? "text-gray-300" : "text-gray-700"
+                }`}>
+                Event *
+              </label>
+              <select
+                value={formData.eventId}
+                onChange={(e) => {
+                  const selectedEvent = events.find(
+                    (event) => event._id === e.target.value
+                  );
+                  handleInputChange("eventId", e.target.value);
+                  handleInputChange(
+                    "eventName",
+                    selectedEvent ? selectedEvent.name : ""
+                  );
+                }}
+                disabled={registrationType === "team-member"}
+                className={`w-full px-3 py-2 rounded-lg border ${
+                  theme === "dark"
+                    ? "bg-gray-800 border-gray-700 text-white"
+                    : "bg-white border-gray-300 text-gray-900"
+                } focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                  registrationType === "team-member"
+                    ? "opacity-50 cursor-not-allowed"
+                    : ""
+                }`}
+                required>
+                <option value="">
+                  {registrationType === "team-member"
+                    ? "Event (Team Setting)"
+                    : "Select Event"}
+                </option>
+                {events
+                  .filter((event) => event.isActive && !event.isArchived)
+                  .map((event) => (
+                    <option key={event._id} value={event._id}>
+                      {event.name} ({event.type})
+                    </option>
+                  ))}
+              </select>
+              {registrationType === "team-member" && (
+                <p
+                  className={`text-xs mt-1 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}>
+                  Event is set at team level and cannot be changed for
+                  individual members
+                </p>
+              )}
             </div>
           </div>
 
@@ -546,7 +677,7 @@ export default function EditParticipantModal({
           <div className="flex justify-end gap-3 pt-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className={`px-6 py-2 rounded-lg font-medium transition-colors ${
                 theme === "dark"
                   ? "bg-gray-700 text-gray-300 hover:bg-gray-600"

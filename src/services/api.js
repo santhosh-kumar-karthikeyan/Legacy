@@ -1,3 +1,20 @@
+/**
+ * Consolidated API Service
+ *
+ * This file exports all API services in a centralized manner to prevent import/export errors.
+ *
+ * Available exports:
+ * - apiService (default): Main API service instance
+ * - authAPI: Authentication operations (signin, signout, signup, loadUser)
+ * - registrationAPI: Event registration operations
+ * - teamAPI: Team management operations
+ * - paymentAPI: Payment processing operations
+ * - eventsAPI: Public events operations
+ * - analyticsAPI: Analytics and statistics
+ * - userAPI: User profile and settings
+ * - adminAPI: Administrative operations (re-exported from adminAPI.js)
+ */
+
 // Configure API base URL based on environment
 let API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
@@ -53,6 +70,68 @@ console.log("🔗 API_BASE_URL configured as:", API_BASE_URL);
 // }
 
 class ApiService {
+  // Get token from localStorage
+  getToken() {
+    return localStorage.getItem("token");
+  }
+
+  // Set token in localStorage
+  setToken(token) {
+    if (token) {
+      localStorage.setItem("token", token);
+      console.log(
+        "Token stored in localStorage:",
+        token.substring(0, 20) + "..."
+      );
+    } else {
+      localStorage.removeItem("token");
+      console.log("Token removed from localStorage");
+    }
+  }
+
+  // Clear all authentication data
+  clearAuth() {
+    // Clear localStorage
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    // Clear all cookies with multiple configurations
+    document.cookie.split(";").forEach(function (c) {
+      document.cookie = c
+        .replace(/^ +/, "")
+        .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+    });
+
+    // Also try to clear specific auth cookies with different domain/path combinations
+    const authCookies = ["token", "auth", "session", "connect.sid"];
+    authCookies.forEach((cookieName) => {
+      // Clear for current domain
+      document.cookie = `${cookieName}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+      // Clear for parent domain if exists
+      if (window.location.hostname.includes(".")) {
+        const domain = window.location.hostname.split(".").slice(-2).join(".");
+        document.cookie = `${cookieName}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${domain};`;
+      }
+    });
+
+    console.log("All authentication data cleared");
+  }
+
+  // Get headers with token if available
+  getHeaders() {
+    const headers = {
+      "Content-Type": "application/json",
+    };
+
+    const token = this.getToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+      console.log("Adding Bearer token to headers");
+    }
+
+    return headers;
+  }
+
   async post(endpoint, data) {
     console.log("[ApiService.post] Fetching:", `${API_BASE_URL}${endpoint}`);
     try {
@@ -214,84 +293,138 @@ class ApiService {
         method: "DELETE",
         credentials: "include",
       });
-      console.log("[ApiService.delete] Status:", response.status);
 
-      // Check if response has content
-      const text = await response.text();
-      if (!text || text.trim() === "") {
-        console.error("[ApiService.delete] Empty response received");
-        return {
-          success: false,
-          message: "Empty response from server",
-        };
+      const contentType = response.headers.get("content-type");
+      if (!response.ok) {
+        let errorText = await response.text();
+        if (contentType && contentType.includes("text/html")) {
+          throw new Error(`Server error: ${response.status}`);
+        }
+        try {
+          const errorJson = JSON.parse(errorText);
+          throw new Error(errorJson.message || `Error: ${response.status}`);
+        } catch {
+          throw new Error(errorText || `Error: ${response.status}`);
+        }
       }
-
-      try {
-        const result = JSON.parse(text);
-        console.log("[ApiService.delete] Response:", result);
-        return result;
-      } catch (parseErr) {
-        console.error("[ApiService.delete] Error parsing response:", parseErr);
-        console.error("[ApiService.delete] Response text:", text);
-        return {
-          success: false,
-          message: "An error occurred. Please try again.",
-        };
+      if (contentType && contentType.includes("application/json")) {
+        return response.json();
+      } else {
+        throw new Error("Invalid response format");
       }
-    } catch (networkErr) {
-      console.error("[ApiService.delete] Network error:", networkErr);
-      return {
-        success: false,
-        message: "Network error. Please check your connection.",
-      };
+    } catch (error) {
+      console.error("API DELETE Error:", error);
+      throw error;
     }
+  }
+
+  clearToken() {
+    this.setToken(null);
+  }
+
+  isAuthenticated() {
+    return !!this.getToken();
   }
 }
 
-export const apiService = new ApiService();
+// Create the service instance
+const apiServiceInstance = new ApiService();
 
+// Export both as named exports for backwards compatibility
+export const apiService = apiServiceInstance;
 export const authAPI = {
-  signup: (userData) => apiService.post("/api/v1/user/signup", userData),
-  signin: (credentials) => apiService.post("/api/v1/user/signin", credentials),
-  signout: () => apiService.get("/api/v1/user/signout"),
-  verifyEmail: (token) => apiService.get(`/api/v1/user/verify/${token}`),
-  forgotPassword: (email) =>
-    apiService.post("/api/v1/user/password/forgot", { email }),
-  resetPassword: (token, password) =>
-    apiService.post(`/api/v1/user/password/reset/${token}`, { password }),
-  loadUser: () => apiService.get("/api/v1/user/load"),
+  signin: (credentials) =>
+    apiServiceInstance.post("/api/v1/user/signin", credentials),
+  signout: () => apiServiceInstance.get("/api/v1/user/signout"),
+  loadUser: () => apiServiceInstance.get("/api/v1/user/load"),
+  signup: (userData) =>
+    apiServiceInstance.post("/api/v1/user/signup", userData),
 };
 
+// Registration API
 export const registrationAPI = {
-  registerSolo: (eventId) => apiService.post("/api/v1/solo", { eventId }),
-  registerGroup: (eventId, teamData) =>
-    apiService.post("/api/v1/group", { eventId, ...teamData }),
-  getUserRegistrations: () => apiService.get("/api/v1/user/registrations"),
+  registerSolo: (eventId) =>
+    apiServiceInstance.post("/api/v1/registration/solo", { eventId }),
+  registerGroup: (eventId, teamName) =>
+    apiServiceInstance.post("/api/v1/registration/group", {
+      eventId,
+      teamName,
+    }),
+  registerEventWithParticipants: (eventId, teamName, participants) =>
+    apiServiceInstance.post("/api/v1/registration/direct", {
+      eventId,
+      teamName,
+      participants,
+    }),
+  getUserRegistrations: () =>
+    apiServiceInstance.get("/api/v1/registration/user"),
+  getCollegeRegistrations: () =>
+    apiServiceInstance.get("/api/v1/registration/college"),
+  checkEventAvailability: (eventId) =>
+    apiServiceInstance.get(`/api/v1/registration/check/${eventId}`),
 };
 
+// Team API
 export const teamAPI = {
   createTeam: (eventId, teamName) =>
-    apiService.post("/api/v1/teams/create", { eventId, teamName }),
-  inviteToTeam: (teamId, userIds) =>
-    apiService.post("/api/v1/teams/invite", { teamId, userIds }),
-  respondToInvite: (inviteId, response) =>
-    apiService.post(`/api/v1/teams/invite/${inviteId}/respond`, { response }),
-  cancelInvite: (inviteId) =>
-    apiService.delete(`/api/v1/teams/invite/${inviteId}`),
+    apiServiceInstance.post("/api/v1/teams/create", { eventId, teamName }),
+  createTeamWithDirectMembers: (eventId, teamName, members) =>
+    apiServiceInstance.post("/api/v1/teams/create-direct", {
+      eventId,
+      teamName,
+      members,
+    }),
   registerTeam: (teamId) =>
-    apiService.post("/api/v1/teams/register", { teamId }),
-  getUserTeams: () => apiService.get("/api/v1/teams/my-teams"),
-  getTeam: (teamId) => apiService.get(`/api/v1/teams/${teamId}`),
-};
-
-export const notificationAPI = {
-  getNotifications: () => apiService.get("/api/v1/teams/notifications"),
-  markAsRead: (inviteId) =>
-    apiService.put(`/api/v1/teams/notifications/${inviteId}/read`),
-};
-
-export const userAPI = {
+    apiServiceInstance.post("/api/v1/teams/register", { teamId }),
+  getUserTeams: () => apiServiceInstance.get("/api/v1/teams/my-teams"),
+  getTeam: (teamId) => apiServiceInstance.get(`/api/v1/teams/${teamId}`),
   searchUsers: (query) =>
-    apiService.get(`/api/v1/users/search?q=${encodeURIComponent(query)}`),
-  getAllUsers: () => apiService.get("/api/v1/user/all"),
+    apiServiceInstance.get(
+      `/api/v1/teams/search-users?q=${encodeURIComponent(query)}`
+    ),
 };
+
+// Payment API
+export const paymentAPI = {
+  createOrder: (amount, currency = "INR") =>
+    apiServiceInstance.post("/api/v1/payment/order", { amount, currency }),
+  verifyPayment: (paymentData) =>
+    apiServiceInstance.post("/api/v1/payment/verify", paymentData),
+  getPaymentHistory: () => apiServiceInstance.get("/api/v1/payment/history"),
+};
+
+// Events API
+export const eventsAPI = {
+  getAllEvents: () => apiServiceInstance.get("/api/v1/events"),
+  getEvent: (eventId) => apiServiceInstance.get(`/api/v1/events/${eventId}`),
+  getEventDetails: (eventId) =>
+    apiServiceInstance.get(`/api/v1/events/${eventId}/details`),
+};
+
+// Analytics API
+export const analyticsAPI = {
+  getRegistrationStats: () =>
+    apiServiceInstance.get("/api/v1/analytics/registrations"),
+  getEventStats: () => apiServiceInstance.get("/api/v1/analytics/events"),
+  getCollegeStats: () => apiServiceInstance.get("/api/v1/analytics/colleges"),
+};
+
+// User API
+export const userAPI = {
+  changePassword: (currentPassword, newPassword) =>
+    apiServiceInstance.put("/api/v1/user/password/change", {
+      currentPassword,
+      newPassword,
+    }),
+  getProfile: () => apiServiceInstance.get("/api/v1/user/load"),
+  getRegistrations: () => apiServiceInstance.get("/api/v1/user/registrations"),
+  updateProfile: (profileData) =>
+    apiServiceInstance.put("/api/v1/user/profile", profileData),
+  getCollegeUsers: () => apiServiceInstance.get("/api/v1/user/college-users"),
+};
+
+// Admin API - import from separate file to avoid duplication
+export { adminAPI } from "./adminAPI.js";
+
+// Default export for backwards compatibility
+export default apiServiceInstance;

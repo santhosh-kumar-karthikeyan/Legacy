@@ -5,28 +5,23 @@ import { useToast } from "../hooks/useToast";
 import { apiService } from "../services/api";
 import EventRegistrationModal from "./EventRegistrationModal";
 import EditParticipantModal from "./EditParticipantModal";
-import {
-  ArrowLeft,
-  Search,
-  Filter,
-  Users,
-  Building,
-  Calendar,
-  GraduationCap,
-  User,
-  Trophy,
-  Target,
-  Plus,
-  Edit,
-} from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Users, Trophy, Target, GraduationCap } from "lucide-react";
+
+// Import refactored components
+import RegistrationHeader from "./collegeRegistrations/RegistrationHeader";
+import CoordinatorBanner from "./collegeRegistrations/CoordinatorBanner";
+import FiltersSection from "./collegeRegistrations/FiltersSection";
+import TabNavigation from "./collegeRegistrations/TabNavigation";
+import SoloRegistrationTable from "./collegeRegistrations/SoloRegistrationTable";
+import TeamRegistrationTable from "./collegeRegistrations/TeamRegistrationTable";
+import LoadingSpinner from "./collegeRegistrations/LoadingSpinner";
 
 export default function CollegeRegistrations() {
   const { theme } = useTheme();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const navigate = useNavigate();
 
+  // State management
   const [soloRegistrations, setSoloRegistrations] = useState([]);
   const [teamRegistrations, setTeamRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,9 +29,9 @@ export default function CollegeRegistrations() {
   const [selectedEvent, setSelectedEvent] = useState("");
   const [selectedGender, setSelectedGender] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("");
-  const [selectedCoordinator, setSelectedCoordinator] = useState(""); // New filter for coordinators
+  const [selectedCoordinator, setSelectedCoordinator] = useState("");
   const [events, setEvents] = useState([]);
-  const [activeTab, setActiveTab] = useState("solo"); // "solo" or "team"
+  const [activeTab, setActiveTab] = useState("solo");
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
 
   // Edit modal state
@@ -44,7 +39,7 @@ export default function CollegeRegistrations() {
   const [selectedParticipant, setSelectedParticipant] = useState(null);
   const [editRegistrationType, setEditRegistrationType] = useState("solo");
 
-  // New state for coordinator data
+  // Coordinator data
   const [coordinators, setCoordinators] = useState([]);
   const [userRole, setUserRole] = useState("user");
   const [currentUserId, setCurrentUserId] = useState("");
@@ -61,12 +56,16 @@ export default function CollegeRegistrations() {
     byEventType: { solo: 0, group: 0 },
   });
 
-  // Fetch events for filter dropdown
+  // Fetch events for filter dropdown - only show available events
   const fetchEvents = async () => {
     try {
       const response = await apiService.get("/api/v1/events");
       if (response.success) {
-        setEvents(response.events);
+        // Filter events to only show active, non-archived events
+        const filteredEvents = (response.events || []).filter(
+          (event) => event.isActive && !event.isArchived
+        );
+        setEvents(filteredEvents);
       }
     } catch (error) {
       console.error("Error fetching events:", error);
@@ -77,15 +76,12 @@ export default function CollegeRegistrations() {
   const fetchRegistrations = async () => {
     try {
       setLoading(true);
-
       const response = await apiService.get("/api/v1/registration/college");
 
       if (response.success) {
         setSoloRegistrations(response.data.soloRegistrations || []);
         setTeamRegistrations(response.data.teamRegistrations || []);
         setStats(response.stats || stats);
-
-        // Set coordinator-specific data
         setUserRole(response.userRole || "user");
         setCurrentUserId(response.currentUserId || "");
         setCoordinators(response.coordinators || []);
@@ -101,12 +97,14 @@ export default function CollegeRegistrations() {
     }
   };
 
-  // Filter solo registrations
+  // Apply search and other filters to all registrations combined
   const filteredSoloRegistrations = soloRegistrations.filter((reg) => {
     const matchesSearch =
       reg.participantName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       reg.eventName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      reg.department.toLowerCase().includes(searchTerm.toLowerCase());
+      reg.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (reg.registrantName &&
+        reg.registrantName.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesEvent = !selectedEvent || reg.eventName === selectedEvent;
     const matchesGender = !selectedGender || reg.gender === selectedGender;
@@ -123,17 +121,7 @@ export default function CollegeRegistrations() {
     );
   });
 
-  // Separate solo registrations into own and others
-  const ownSoloRegistrations = filteredSoloRegistrations.filter(
-    (reg) => reg.registrantId === currentUserId
-  );
-  const otherSoloRegistrations = filteredSoloRegistrations.filter(
-    (reg) => reg.registrantId !== currentUserId
-  );
-
-  // Filter team registrations
   const filteredTeamRegistrations = teamRegistrations.filter((team) => {
-    // Check if any member matches the filters
     const hasMatchingMember = team.members.some((member) => {
       const matchesSearch =
         member.participantName
@@ -141,69 +129,122 @@ export default function CollegeRegistrations() {
           .includes(searchTerm.toLowerCase()) ||
         team.eventName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         team.teamName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        member.department.toLowerCase().includes(searchTerm.toLowerCase());
+        member.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (team.registrantName &&
+          team.registrantName.toLowerCase().includes(searchTerm.toLowerCase()));
 
+      const matchesEvent = !selectedEvent || team.eventName === selectedEvent;
       const matchesGender = !selectedGender || member.gender === selectedGender;
       const matchesLevel = !selectedLevel || member.level === selectedLevel;
 
-      return matchesSearch && matchesGender && matchesLevel;
+      return matchesSearch && matchesEvent && matchesGender && matchesLevel;
     });
 
-    const matchesEvent = !selectedEvent || team.eventName === selectedEvent;
     const matchesCoordinator =
       !selectedCoordinator || team.registrantId === selectedCoordinator;
 
-    return hasMatchingMember && matchesEvent && matchesCoordinator;
+    return hasMatchingMember && matchesCoordinator;
   });
 
-  // Split team registrations into own and others
+  // Separate registrations into own and others
+  const ownSoloRegistrations = filteredSoloRegistrations.filter(
+    (reg) => reg.registrantId === currentUserId
+  );
+  const otherSoloRegistrations = filteredSoloRegistrations.filter(
+    (reg) => reg.registrantId !== currentUserId
+  );
+
   const ownTeamRegistrations = filteredTeamRegistrations.filter(
     (team) => team.registrantId === currentUserId
   );
-
   const otherTeamRegistrations = filteredTeamRegistrations.filter(
     (team) => team.registrantId !== currentUserId
   );
 
+  // Debug log the separation
+  console.log("=== Registration Separation Debug ===");
+  console.log("Current User ID:", currentUserId, "Type:", typeof currentUserId);
+  console.log("All solo registrations with registrantIds:");
+  filteredSoloRegistrations.forEach((r, i) => {
+    console.log(`Solo ${i + 1}:`, {
+      participantName: r.participantName,
+      registrantId: r.registrantId,
+      registrantIdType: typeof r.registrantId,
+      isOwn: r.registrantId === currentUserId,
+    });
+  });
+  console.log("All team registrations with registrantIds:");
+  filteredTeamRegistrations.forEach((t, i) => {
+    console.log(`Team ${i + 1}:`, {
+      teamName: t.teamName,
+      registrantId: t.registrantId,
+      registrantIdType: typeof t.registrantId,
+      isOwn: t.registrantId === currentUserId,
+    });
+  });
+  console.log("Own solo count:", ownSoloRegistrations.length);
+  console.log("Other solo count:", otherSoloRegistrations.length);
+  console.log("Own team count:", ownTeamRegistrations.length);
+  console.log("Other team count:", otherTeamRegistrations.length);
+  console.log("=====================================");
+
+  // Event handlers
   useEffect(() => {
     fetchEvents();
     fetchRegistrations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Handle successful registration
   const handleRegistrationSuccess = () => {
     setShowRegistrationModal(false);
-    fetchRegistrations(); // Refresh the data
+    fetchRegistrations();
     showToast("Registration successful!", "success");
   };
 
-  // Handle edit participant
   const handleEditParticipant = (participant, type) => {
     setSelectedParticipant(participant);
     setEditRegistrationType(type);
     setShowEditModal(true);
   };
 
-  // Handle successful edit
   const handleEditSuccess = () => {
     setShowEditModal(false);
     setSelectedParticipant(null);
-    fetchRegistrations(); // Refresh the data
+    fetchRegistrations();
     showToast("Participant details updated successfully!", "success");
   };
 
+  const handleRemoveMember = async (teamId, memberId, memberName) => {
+    if (
+      !window.confirm(
+        `Are you sure you want to remove ${memberName} from the team?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const response = await apiService.delete(
+        `/api/v1/registration/team/${teamId}/member/${memberId}`
+      );
+
+      if (response.success) {
+        fetchRegistrations();
+        showToast(
+          response.message || "Member removed successfully!",
+          "success"
+        );
+      } else {
+        showToast(response.message || "Failed to remove member", "error");
+      }
+    } catch (error) {
+      console.error("Error removing member:", error);
+      showToast("An error occurred while removing the member", "error");
+    }
+  };
+
   if (loading) {
-    return (
-      <div
-        className={`min-h-screen transition-all duration-300 ${
-          theme === "dark" ? "bg-black" : "bg-gray-50"
-        }`}>
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner />;
   }
 
   return (
@@ -214,119 +255,16 @@ export default function CollegeRegistrations() {
           : "bg-gradient-to-br from-gray-50 via-white to-gray-100"
       }`}>
       <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Modern Header */}
-        <div
-          className={`rounded-2xl p-6 mb-8 backdrop-blur-sm border ${
-            theme === "dark"
-              ? "bg-gray-900/80 border-gray-800/50 shadow-2xl shadow-black/20"
-              : "bg-white/80 border-gray-200/50 shadow-2xl shadow-gray-900/10"
-          }`}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-6">
-              <button
-                onClick={() => navigate("/")}
-                className={`p-3 rounded-xl transition-all duration-200 ${
-                  theme === "dark"
-                    ? "hover:bg-gray-800/80 text-gray-300 hover:text-white hover:scale-105"
-                    : "hover:bg-gray-100/80 text-gray-600 hover:text-gray-900 hover:scale-105"
-                }`}>
-                <ArrowLeft className="w-6 h-6" />
-              </button>
-              <div>
-                <h1
-                  className={`text-4xl font-bold bg-gradient-to-r ${
-                    theme === "dark"
-                      ? "from-white via-gray-200 to-gray-300 text-transparent bg-clip-text"
-                      : "from-gray-900 via-gray-700 to-gray-900 text-transparent bg-clip-text"
-                  }`}>
-                  College Registrations
-                  {userRole === "admin" && (
-                    <span className="text-2xl font-normal ml-3">
-                      - Coordinator View
-                    </span>
-                  )}
-                </h1>
-                <div className="flex items-center gap-2 mt-2">
-                  <Building
-                    className={`w-4 h-4 ${
-                      theme === "dark" ? "text-blue-400" : "text-blue-600"
-                    }`}
-                  />
-                  <p
-                    className={`text-lg font-medium ${
-                      theme === "dark" ? "text-blue-300" : "text-blue-700"
-                    }`}>
-                    {user.college}
-                  </p>
-                  {userRole === "admin" && (
-                    <span
-                      className={`ml-3 px-3 py-1 rounded-full text-xs font-medium ${
-                        theme === "dark"
-                          ? "bg-green-900/30 text-green-300"
-                          : "bg-green-100 text-green-700"
-                      }`}>
-                      All Coordinators ({coordinators.length})
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
+        {/* Header */}
+        <RegistrationHeader
+          user={user}
+          userRole={userRole}
+          coordinators={coordinators}
+          onAddParticipant={() => setShowRegistrationModal(true)}
+        />
 
-            {/* Add Participant Button */}
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setShowRegistrationModal(true)}
-                className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 hover:scale-105 ${
-                  theme === "dark"
-                    ? "bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-500 hover:to-green-500 text-white border-blue-500/50 shadow-lg shadow-blue-900/20"
-                    : "bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-500 hover:to-green-500 text-white border-blue-200 shadow-lg shadow-blue-500/10"
-                }`}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Participant
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Coordinator Info Banner - Only show for admins */}
-        {userRole === "admin" && (
-          <div
-            className={`rounded-xl p-4 mb-6 border-l-4 ${
-              theme === "dark"
-                ? "bg-blue-900/20 border-blue-400 border-l-blue-400"
-                : "bg-blue-50 border-blue-200 border-l-blue-500"
-            }`}>
-            <div className="flex items-start gap-3">
-              <div
-                className={`p-2 rounded-lg ${
-                  theme === "dark" ? "bg-blue-800/40" : "bg-blue-100"
-                }`}>
-                <Users
-                  className={`w-5 h-5 ${
-                    theme === "dark" ? "text-blue-300" : "text-blue-600"
-                  }`}
-                />
-              </div>
-              <div>
-                <h3
-                  className={`font-semibold text-sm ${
-                    theme === "dark" ? "text-blue-200" : "text-blue-800"
-                  }`}>
-                  Coordinator View Active
-                </h3>
-                <p
-                  className={`text-sm mt-1 ${
-                    theme === "dark" ? "text-blue-300" : "text-blue-700"
-                  }`}>
-                  You're viewing registrations from all coordinators at{" "}
-                  {user.college}. Use the "Coordinator" filter to see specific
-                  registrations or filter by "My Registrations" to see only
-                  yours.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Coordinator Banner */}
+        <CoordinatorBanner user={user} userRole={userRole} />
 
         {/* Enhanced Visual Statistics Dashboard */}
         <div
@@ -736,170 +674,33 @@ export default function CollegeRegistrations() {
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <span
-              className={`text-sm font-medium ${
-                theme === "dark" ? "text-gray-300" : "text-gray-700"
-              }`}>
-              Registration Type:
-            </span>
-            <div
-              className={`flex rounded-lg p-1 ${
-                theme === "dark"
-                  ? "bg-gray-800 border border-gray-700"
-                  : "bg-gray-100 border border-gray-200"
-              }`}>
-              <button
-                onClick={() => setActiveTab("solo")}
-                className={`px-6 py-2 text-sm font-medium rounded-md transition-all duration-200 flex items-center gap-2 ${
-                  activeTab === "solo"
-                    ? theme === "dark"
-                      ? "bg-blue-600 text-white shadow-lg"
-                      : "bg-blue-600 text-white shadow-lg"
-                    : theme === "dark"
-                    ? "text-gray-300 hover:text-white hover:bg-gray-700"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-200"
-                }`}>
-                <User className="w-4 h-4" />
-                Solo Registrations ({stats.soloCount})
-              </button>
-              <button
-                onClick={() => setActiveTab("team")}
-                className={`px-6 py-2 text-sm font-medium rounded-md transition-all duration-200 flex items-center gap-2 ${
-                  activeTab === "team"
-                    ? theme === "dark"
-                      ? "bg-green-600 text-white shadow-lg"
-                      : "bg-green-600 text-white shadow-lg"
-                    : theme === "dark"
-                    ? "text-gray-300 hover:text-white hover:bg-gray-700"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-200"
-                }`}>
-                <Users className="w-4 h-4" />
-                Group Registrations ({stats.totalTeams} teams)
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Stats */}
-          <div
-            className={`text-sm ${
-              theme === "dark" ? "text-gray-400" : "text-gray-600"
-            }`}>
-            Showing{" "}
-            {activeTab === "solo"
-              ? `${filteredSoloRegistrations.length} solo participants`
-              : `${
-                  filteredTeamRegistrations.length
-                } teams with ${filteredTeamRegistrations.reduce(
-                  (total, team) => total + team.members.length,
-                  0
-                )} members`}
-          </div>
-        </div>
-
         {/* Filters */}
-        <div
-          className={`rounded-xl p-6 mb-8 ${
-            theme === "dark"
-              ? "bg-gray-900/50 border-gray-800"
-              : "bg-white border-gray-200"
-          } border`}>
-          <div
-            className={`grid gap-4 ${
-              userRole === "admin"
-                ? "grid-cols-1 md:grid-cols-5"
-                : "grid-cols-1 md:grid-cols-4"
-            }`}>
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search participants..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className={`w-full pl-10 pr-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                  theme === "dark"
-                    ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600"
-                    : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20"
-                }`}
-              />
-            </div>
+        <FiltersSection
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          selectedEvent={selectedEvent}
+          setSelectedEvent={setSelectedEvent}
+          selectedGender={selectedGender}
+          setSelectedGender={setSelectedGender}
+          selectedLevel={selectedLevel}
+          setSelectedLevel={setSelectedLevel}
+          selectedCoordinator={selectedCoordinator}
+          setSelectedCoordinator={setSelectedCoordinator}
+          events={events}
+          coordinators={coordinators}
+          currentUserId={currentUserId}
+          userRole={userRole}
+        />
 
-            {/* Event Filter */}
-            <select
-              value={selectedEvent}
-              onChange={(e) => setSelectedEvent(e.target.value)}
-              className={`px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                theme === "dark"
-                  ? "bg-gray-800/50 text-white focus:ring-gray-600"
-                  : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20"
-              }`}>
-              <option value="">All Events</option>
-              {events.map((event) => (
-                <option key={event._id} value={event.eventname}>
-                  {event.eventname}
-                </option>
-              ))}
-            </select>
+        {/* Tab Navigation */}
+        <TabNavigation
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          soloCount={filteredSoloRegistrations.length}
+          teamCount={filteredTeamRegistrations.length}
+        />
 
-            {/* Gender Filter */}
-            <select
-              value={selectedGender}
-              onChange={(e) => setSelectedGender(e.target.value)}
-              className={`px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                theme === "dark"
-                  ? "bg-gray-800/50 text-white focus:ring-gray-600"
-                  : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20"
-              }`}>
-              <option value="">All Genders</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-            </select>
-
-            {/* Level Filter */}
-            <select
-              value={selectedLevel}
-              onChange={(e) => setSelectedLevel(e.target.value)}
-              className={`px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                theme === "dark"
-                  ? "bg-gray-800/50 text-white focus:ring-gray-600"
-                  : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20"
-              }`}>
-              <option value="">All Levels</option>
-              <option value="UG">UG</option>
-              <option value="PG">PG</option>
-              <option value="PhD">PhD</option>
-            </select>
-
-            {/* Coordinator Filter - Only show for admins */}
-            {userRole === "admin" && (
-              <select
-                value={selectedCoordinator}
-                onChange={(e) => setSelectedCoordinator(e.target.value)}
-                className={`px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                  theme === "dark"
-                    ? "bg-gray-800/50 text-white focus:ring-gray-600"
-                    : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20"
-                }`}>
-                <option value="">All Coordinators</option>
-                <option value={currentUserId}>My Registrations</option>
-                {coordinators
-                  .filter((coord) => coord._id !== currentUserId)
-                  .map((coordinator) => (
-                    <option key={coordinator._id} value={coordinator._id}>
-                      {coordinator.name} ({coordinator.club})
-                    </option>
-                  ))}
-              </select>
-            )}
-          </div>
-        </div>
-
-        {/* Registrations Table */}
+        {/* Registrations Content */}
         <div
           className={`rounded-xl overflow-hidden ${
             theme === "dark"
@@ -907,1085 +708,171 @@ export default function CollegeRegistrations() {
               : "bg-white border-gray-200"
           } border`}>
           {activeTab === "solo" ? (
-            // Solo Registrations Tables
-            <>
+            <div>
               {/* Your Solo Registrations */}
-              {ownSoloRegistrations.length > 0 && (
-                <div className="mb-6">
-                  <h3
-                    className={`text-lg font-semibold mb-4 ${
-                      theme === "dark" ? "text-white" : "text-gray-900"
-                    }`}>
-                    Your Solo Registrations ({ownSoloRegistrations.length})
-                  </h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr
-                          className={
-                            theme === "dark" ? "bg-gray-800/50" : "bg-gray-50"
-                          }>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            #
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Participant
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Event
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Department
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Year & Level
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Gender
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Actions
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ownSoloRegistrations.map((registration, index) => (
-                          <tr
-                            key={registration._id}
-                            className={`border-t transition-colors hover:bg-opacity-50 ${
-                              theme === "dark"
-                                ? "border-gray-800 hover:bg-gray-800/30"
-                                : "border-gray-200 hover:bg-gray-50/80"
-                            }`}>
-                            {/* Serial Number Column */}
-                            <td
-                              className={`px-4 py-4 text-center ${
-                                theme === "dark"
-                                  ? "text-gray-400"
-                                  : "text-gray-500"
-                              }`}>
-                              <div
-                                className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                                  theme === "dark"
-                                    ? "bg-gray-800/60 text-gray-300"
-                                    : "bg-gray-100/80 text-gray-600"
-                                }`}>
-                                {index + 1}
-                              </div>
-                            </td>
-                            {/* Participant Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <div
-                                    className={`w-2 h-2 rounded-full ${
-                                      theme === "dark"
-                                        ? "bg-green-400"
-                                        : "bg-green-500"
-                                    }`}></div>
-                                  <p className="font-medium">
-                                    {registration.participantName}
-                                  </p>
-                                </div>
-                                {registration.participantEmail && (
-                                  <p
-                                    className={`text-sm ml-4 ${
-                                      theme === "dark"
-                                        ? "text-gray-400"
-                                        : "text-gray-600"
-                                    }`}>
-                                    {registration.participantEmail}
-                                  </p>
-                                )}
-                              </div>
-                            </td>
+              <SoloRegistrationTable
+                registrations={ownSoloRegistrations}
+                title="Your Solo Registrations"
+                userRole={userRole}
+                currentUserId={currentUserId}
+                coordinators={coordinators}
+                onEdit={handleEditParticipant}
+                showActionsColumn={true}
+              />
 
-                            {/* Event Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                  <Target className="w-3 h-3 text-gray-400" />
-                                  <p className="font-medium">
-                                    {registration.eventName}
-                                  </p>
-                                </div>
-                                <span
-                                  className={`inline-block px-2 py-1 rounded-full text-xs ${
-                                    theme === "dark"
-                                      ? "bg-blue-900/30 text-blue-300 border border-blue-800/50"
-                                      : "bg-blue-100 text-blue-700 border border-blue-200"
-                                  }`}>
-                                  Solo Event
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Department Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div>
-                                <p className="font-medium">
-                                  {registration.department}
-                                </p>
-                                <p
-                                  className={`text-sm ${
-                                    theme === "dark"
-                                      ? "text-gray-400"
-                                      : "text-gray-600"
-                                  }`}>
-                                  {registration.degree}
-                                </p>
-                              </div>
-                            </td>
-
-                            {/* Year & Level Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="text-center">
-                                <div
-                                  className={`inline-flex items-center px-3 py-1 rounded-full text-sm ${
-                                    registration.level === "UG"
-                                      ? theme === "dark"
-                                        ? "bg-blue-900/30 text-blue-300"
-                                        : "bg-blue-100 text-blue-700"
-                                      : registration.level === "PG"
-                                      ? theme === "dark"
-                                        ? "bg-purple-900/30 text-purple-300"
-                                        : "bg-purple-100 text-purple-700"
-                                      : theme === "dark"
-                                      ? "bg-orange-900/30 text-orange-300"
-                                      : "bg-orange-100 text-orange-700"
-                                  }`}>
-                                  {registration.year}
-                                  {registration.year === "1"
-                                    ? "st"
-                                    : registration.year === "2"
-                                    ? "nd"
-                                    : registration.year === "3"
-                                    ? "rd"
-                                    : "th"}{" "}
-                                  {registration.level}
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Gender Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="text-center">
-                                <span
-                                  className={`inline-flex items-center px-3 py-1 rounded-full text-sm ${
-                                    registration.gender === "Male"
-                                      ? theme === "dark"
-                                        ? "bg-blue-900/30 text-blue-300"
-                                        : "bg-blue-100 text-blue-700"
-                                      : registration.gender === "Female"
-                                      ? theme === "dark"
-                                        ? "bg-pink-900/30 text-pink-300"
-                                        : "bg-pink-100 text-pink-700"
-                                      : theme === "dark"
-                                      ? "bg-gray-800 text-gray-300"
-                                      : "bg-gray-100 text-gray-700"
-                                  }`}>
-                                  {registration.gender}
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Actions Column */}
-                            <td className={`px-4 py-4 text-center`}>
-                              <button
-                                onClick={() =>
-                                  handleEditParticipant(registration, "solo")
-                                }
-                                className={`p-2 rounded-lg transition-colors ${
-                                  theme === "dark"
-                                    ? "bg-blue-900/30 text-blue-400 hover:bg-blue-900/50"
-                                    : "bg-blue-100 text-blue-600 hover:bg-blue-200"
-                                }`}
-                                title="Edit participant details">
-                                <Edit className="w-4 h-4" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* Other Coordinators' Solo Registrations */}
-              {otherSoloRegistrations.length > 0 && (
-                <div>
-                  <h3
-                    className={`text-lg font-semibold mb-4 ${
-                      theme === "dark" ? "text-white" : "text-gray-900"
-                    }`}>
-                    Other Coordinators' Solo Registrations (
-                    {otherSoloRegistrations.length})
-                  </h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr
-                          className={
-                            theme === "dark" ? "bg-gray-800/50" : "bg-gray-50"
-                          }>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            #
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Participant
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Event
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Department
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Year & Level
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Gender
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Coordinator
-                          </th>
-                          <th
-                            className={`px-4 py-4 text-left text-sm font-semibold ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-700"
-                            }`}>
-                            Registration Date
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {otherSoloRegistrations.map((registration, index) => (
-                          <tr
-                            key={registration._id}
-                            className={`border-t transition-colors hover:bg-opacity-50 ${
-                              theme === "dark"
-                                ? "border-gray-800 hover:bg-gray-800/30"
-                                : "border-gray-200 hover:bg-gray-50/80"
-                            }`}>
-                            {/* Serial Number Column */}
-                            <td
-                              className={`px-4 py-4 text-center ${
-                                theme === "dark"
-                                  ? "text-gray-400"
-                                  : "text-gray-500"
-                              }`}>
-                              <div
-                                className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                                  theme === "dark"
-                                    ? "bg-gray-800/60 text-gray-300"
-                                    : "bg-gray-100/80 text-gray-600"
-                                }`}>
-                                {index + 1}
-                              </div>
-                            </td>
-                            {/* Participant Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <div
-                                    className={`w-2 h-2 rounded-full ${
-                                      theme === "dark"
-                                        ? "bg-blue-400"
-                                        : "bg-blue-500"
-                                    }`}></div>
-                                  <p className="font-medium">
-                                    {registration.participantName}
-                                  </p>
-                                </div>
-                                {registration.participantEmail && (
-                                  <p
-                                    className={`text-sm ml-4 ${
-                                      theme === "dark"
-                                        ? "text-gray-400"
-                                        : "text-gray-600"
-                                    }`}>
-                                    {registration.participantEmail}
-                                  </p>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Event Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                  <Target className="w-3 h-3 text-gray-400" />
-                                  <p className="font-medium">
-                                    {registration.eventName}
-                                  </p>
-                                </div>
-                                <span
-                                  className={`inline-block px-2 py-1 rounded-full text-xs ${
-                                    theme === "dark"
-                                      ? "bg-blue-900/30 text-blue-300 border border-blue-800/50"
-                                      : "bg-blue-100 text-blue-700 border border-blue-200"
-                                  }`}>
-                                  Solo Event
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Department Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div>
-                                <p className="font-medium">
-                                  {registration.department}
-                                </p>
-                                <p
-                                  className={`text-sm ${
-                                    theme === "dark"
-                                      ? "text-gray-400"
-                                      : "text-gray-600"
-                                  }`}>
-                                  {registration.degree}
-                                </p>
-                              </div>
-                            </td>
-
-                            {/* Year & Level Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="text-center">
-                                <div
-                                  className={`inline-flex items-center px-3 py-1 rounded-full text-sm ${
-                                    registration.level === "UG"
-                                      ? theme === "dark"
-                                        ? "bg-blue-900/30 text-blue-300"
-                                        : "bg-blue-100 text-blue-700"
-                                      : registration.level === "PG"
-                                      ? theme === "dark"
-                                        ? "bg-purple-900/30 text-purple-300"
-                                        : "bg-purple-100 text-purple-700"
-                                      : theme === "dark"
-                                      ? "bg-orange-900/30 text-orange-300"
-                                      : "bg-orange-100 text-orange-700"
-                                  }`}>
-                                  {registration.year}
-                                  {registration.year === "1"
-                                    ? "st"
-                                    : registration.year === "2"
-                                    ? "nd"
-                                    : registration.year === "3"
-                                    ? "rd"
-                                    : "th"}{" "}
-                                  {registration.level}
-                                </div>
-                              </div>
-                            </td>
-
-                            {/* Gender Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="text-center">
-                                <span
-                                  className={`inline-flex items-center px-3 py-1 rounded-full text-sm ${
-                                    registration.gender === "Male"
-                                      ? theme === "dark"
-                                        ? "bg-blue-900/30 text-blue-300"
-                                        : "bg-blue-100 text-blue-700"
-                                      : registration.gender === "Female"
-                                      ? theme === "dark"
-                                        ? "bg-pink-900/30 text-pink-300"
-                                        : "bg-pink-100 text-pink-700"
-                                      : theme === "dark"
-                                      ? "bg-gray-800 text-gray-300"
-                                      : "bg-gray-100 text-gray-700"
-                                  }`}>
-                                  {registration.gender}
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Coordinator Column */}
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="flex items-center gap-2">
-                                <div
-                                  className={`w-2 h-2 rounded-full ${
-                                    theme === "dark"
-                                      ? "bg-blue-400"
-                                      : "bg-blue-500"
-                                  }`}></div>
-                                <span
-                                  className={`text-sm ${
-                                    theme === "dark"
-                                      ? "text-blue-300"
-                                      : "text-blue-700"
-                                  }`}>
-                                  {coordinators.find(
-                                    (c) => c._id === registration.registrantId
-                                  )?.name || "Unknown"}
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Registration Date Column */}
-                            <td
-                              className={`px-4 py-4 text-sm ${
-                                theme === "dark"
-                                  ? "text-gray-300"
-                                  : "text-gray-600"
-                              }`}>
-                              {new Date(
-                                registration.registrationDate
-                              ).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* No Solo Registrations Message */}
-              {ownSoloRegistrations.length === 0 &&
-                otherSoloRegistrations.length === 0 && (
-                  <div className="p-8 text-center">
-                    <div
-                      className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
-                        theme === "dark" ? "bg-gray-800" : "bg-gray-100"
-                      }`}>
-                      <User
-                        className={`w-8 h-8 ${
-                          theme === "dark" ? "text-blue-400" : "text-blue-500"
-                        }`}
-                      />
+              {/* Other Solo Registrations - Show for admins and coordinators with others' data */}
+              {(userRole === "admin" || userRole === "coordinator") && (
+                <>
+                  <div
+                    className={`border-t ${
+                      theme === "dark" ? "border-gray-800" : "border-gray-200"
+                    } my-6`}>
+                    <div className="py-4 px-6">
+                      <h2
+                        className={`text-xl font-semibold ${
+                          theme === "dark" ? "text-white" : "text-gray-900"
+                        }`}>
+                        Other Coordinators' Solo Registrations (
+                        {otherSoloRegistrations.length})
+                      </h2>
+                      <p className="text-sm text-gray-500">
+                        Debug: userRole="{userRole}", otherCount=
+                        {otherSoloRegistrations.length}
+                      </p>
                     </div>
-                    <h3
-                      className={`text-xl font-semibold mb-2 ${
-                        theme === "dark" ? "text-white" : "text-gray-900"
-                      }`}>
-                      No Solo Registrations Found
-                    </h3>
-                    <p
-                      className={`text-sm ${
-                        theme === "dark" ? "text-gray-400" : "text-gray-600"
-                      }`}>
-                      {searchTerm ||
-                      selectedEvent ||
-                      selectedGender ||
-                      selectedLevel
-                        ? "Try adjusting your filters to see more solo registrations."
-                        : "No solo participants have registered yet."}
-                    </p>
                   </div>
-                )}
-            </>
-          ) : // Team Registrations Table
-          ownTeamRegistrations.length === 0 &&
-            otherTeamRegistrations.length === 0 ? (
-            <div className="p-8 text-center">
-              <div
-                className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
-                  theme === "dark" ? "bg-gray-800" : "bg-gray-100"
-                }`}>
-                <Users
-                  className={`w-8 h-8 ${
-                    theme === "dark" ? "text-green-400" : "text-green-500"
-                  }`}
-                />
-              </div>
-              <h3
-                className={`text-xl font-semibold mb-2 ${
-                  theme === "dark" ? "text-white" : "text-gray-900"
-                }`}>
-                No Team Registrations Found
-              </h3>
-              <p
-                className={`text-sm ${
-                  theme === "dark" ? "text-gray-400" : "text-gray-600"
-                }`}>
-                {searchTerm || selectedEvent || selectedGender || selectedLevel
-                  ? "Try adjusting your filters to see more team registrations."
-                  : "No teams have registered yet."}
-              </p>
+                  {otherSoloRegistrations.length > 0 ? (
+                    <>
+                      <div className="mb-4 p-4 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
+                        <p className="text-sm">
+                          Debug: Found {otherSoloRegistrations.length} other
+                          solo registrations
+                        </p>
+                        <ul className="text-xs mt-2">
+                          {otherSoloRegistrations.slice(0, 3).map((reg, i) => (
+                            <li key={i}>
+                              {reg.participantName} (registrant:{" "}
+                              {reg.registrantId})
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <SoloRegistrationTable
+                        registrations={otherSoloRegistrations}
+                        title="Other Coordinators' Solo Registrations"
+                        userRole={userRole}
+                        currentUserId={currentUserId}
+                        coordinators={coordinators}
+                        onEdit={handleEditParticipant}
+                        showCoordinatorColumn={true}
+                        showActionsColumn={true}
+                      />
+                    </>
+                  ) : (
+                    <div className="text-center py-8">
+                      <p className="text-gray-500">
+                        No other coordinators' solo registrations found.
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* No registrations message */}
+              {filteredSoloRegistrations.length === 0 && (
+                <div className="text-center py-12 px-6">
+                  <p
+                    className={`text-lg ${
+                      theme === "dark" ? "text-gray-400" : "text-gray-600"
+                    }`}>
+                    No solo registrations found matching your criteria.
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr
-                    className={
-                      theme === "dark" ? "bg-gray-800/50" : "bg-gray-50"
-                    }>
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      #
-                    </th>
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      Team Name
-                    </th>
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      Event
-                    </th>
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      Participant
-                    </th>
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      Department
-                    </th>
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      Year & Level
-                    </th>
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      Gender
-                    </th>
-                    {userRole === "admin" && (
-                      <th
-                        className={`px-4 py-4 text-left text-sm font-semibold ${
-                          theme === "dark" ? "text-gray-300" : "text-gray-700"
+            <div>
+              {/* Your Team Registrations */}
+              <TeamRegistrationTable
+                teams={ownTeamRegistrations}
+                title="Your Team Registrations"
+                userRole={userRole}
+                currentUserId={currentUserId}
+                coordinators={coordinators}
+                onEdit={handleEditParticipant}
+                onRemoveMember={handleRemoveMember}
+                showActionsColumn={true}
+              />
+
+              {/* Other Team Registrations - Show for admins and coordinators with others' data */}
+              {(userRole === "admin" || userRole === "coordinator") && (
+                <>
+                  <div
+                    className={`border-t ${
+                      theme === "dark" ? "border-gray-800" : "border-gray-200"
+                    } my-6`}>
+                    <div className="py-4 px-6">
+                      <h2
+                        className={`text-xl font-semibold ${
+                          theme === "dark" ? "text-white" : "text-gray-900"
                         }`}>
-                        Registered By
-                      </th>
-                    )}
-                    <th
-                      className={`px-4 py-4 text-left text-sm font-semibold ${
-                        theme === "dark" ? "text-gray-300" : "text-gray-700"
-                      }`}>
-                      Registration Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...ownTeamRegistrations, ...otherTeamRegistrations].map(
-                    (team, teamIndex) =>
-                      team.members.map((member, memberIndex) => (
-                        <tr
-                          key={`${team.teamName}-${team.eventName}-${member._id}`}
-                          className={`border-t transition-all duration-200 hover:bg-opacity-80 ${
-                            theme === "dark"
-                              ? `border-gray-800 ${
-                                  teamIndex % 2 === 0
-                                    ? "bg-gradient-to-r from-blue-900/5 to-blue-800/3 hover:from-blue-900/15 hover:to-blue-800/10"
-                                    : "bg-gradient-to-r from-green-900/5 to-green-800/3 hover:from-green-900/15 hover:to-green-800/10"
-                                }`
-                              : `border-gray-200 ${
-                                  teamIndex % 2 === 0
-                                    ? "bg-gradient-to-r from-blue-50/30 to-blue-100/20 hover:from-blue-50/60 hover:to-blue-100/40"
-                                    : "bg-gradient-to-r from-green-50/30 to-green-100/20 hover:from-green-50/60 hover:to-green-100/40"
-                                }`
-                          }`}>
-                          {/* Serial Number Column - spans across team members */}
-                          {memberIndex === 0 ? (
-                            <td
-                              rowSpan={team.members.length}
-                              className={`px-4 py-4 border-r align-top text-center ${
-                                theme === "dark"
-                                  ? "border-gray-700"
-                                  : "border-gray-200"
-                              }`}>
-                              <div
-                                className={`inline-flex items-center justify-center w-10 h-10 rounded-full text-sm font-semibold ${
-                                  teamIndex % 4 === 0
-                                    ? theme === "dark"
-                                      ? "bg-blue-900/40 text-blue-300 border border-blue-800/50"
-                                      : "bg-blue-100/80 text-blue-700 border border-blue-200"
-                                    : teamIndex % 4 === 1
-                                    ? theme === "dark"
-                                      ? "bg-green-900/40 text-green-300 border border-green-800/50"
-                                      : "bg-green-100/80 text-green-700 border border-green-200"
-                                    : teamIndex % 4 === 2
-                                    ? theme === "dark"
-                                      ? "bg-purple-900/40 text-purple-300 border border-purple-800/50"
-                                      : "bg-purple-100/80 text-purple-700 border border-purple-200"
-                                    : theme === "dark"
-                                    ? "bg-orange-900/40 text-orange-300 border border-orange-800/50"
-                                    : "bg-orange-100/80 text-orange-700 border border-orange-200"
-                                }`}>
-                                {teamIndex + 1}
-                              </div>
-                            </td>
-                          ) : null}
-                          {/* Team Name Column - spans across team members */}
-                          {memberIndex === 0 ? (
-                            <td
-                              rowSpan={team.members.length}
-                              className={`px-4 py-4 border-r align-top relative ${
-                                theme === "dark"
-                                  ? `border-gray-700 ${
-                                      teamIndex % 2 === 0
-                                        ? "bg-gradient-to-br from-blue-900/20 to-blue-800/10"
-                                        : "bg-gradient-to-br from-green-900/20 to-green-800/10"
-                                    }`
-                                  : `border-gray-200 ${
-                                      teamIndex % 2 === 0
-                                        ? "bg-gradient-to-br from-blue-50/70 to-blue-100/50"
-                                        : "bg-gradient-to-br from-green-50/70 to-green-100/50"
-                                    }`
-                              }`}>
-                              {/* Team Color Strip */}
-                              <div
-                                className={`absolute left-0 top-0 bottom-0 w-1 ${
-                                  teamIndex % 4 === 0
-                                    ? "bg-gradient-to-b from-blue-500 to-blue-600"
-                                    : teamIndex % 4 === 1
-                                    ? "bg-gradient-to-b from-green-500 to-green-600"
-                                    : teamIndex % 4 === 2
-                                    ? "bg-gradient-to-b from-purple-500 to-purple-600"
-                                    : "bg-gradient-to-b from-orange-500 to-orange-600"
-                                }`}></div>
-
-                              <div className="space-y-2 ml-2">
-                                <div className="flex items-center gap-2">
-                                  <div
-                                    className={`w-3 h-3 rounded-full shadow-sm ${
-                                      teamIndex % 4 === 0
-                                        ? "bg-blue-500"
-                                        : teamIndex % 4 === 1
-                                        ? "bg-green-500"
-                                        : teamIndex % 4 === 2
-                                        ? "bg-purple-500"
-                                        : "bg-orange-500"
-                                    }`}></div>
-                                  <p
-                                    className={`font-semibold text-base ${
-                                      theme === "dark"
-                                        ? teamIndex % 2 === 0
-                                          ? "text-blue-300"
-                                          : "text-green-300"
-                                        : teamIndex % 2 === 0
-                                        ? "text-blue-700"
-                                        : "text-green-700"
-                                    }`}>
-                                    {team.teamName}
-                                  </p>
-                                </div>
-                                <div className="flex items-center gap-1 mt-1">
-                                  <Users className="w-3 h-3 text-gray-400" />
-                                  <span
-                                    className={`text-xs px-2 py-1 rounded-full border ${
-                                      theme === "dark"
-                                        ? teamIndex % 2 === 0
-                                          ? "bg-blue-900/40 text-blue-300 border-blue-800/50"
-                                          : "bg-green-900/40 text-green-300 border-green-800/50"
-                                        : teamIndex % 2 === 0
-                                        ? "bg-blue-100/80 text-blue-700 border-blue-200"
-                                        : "bg-green-100/80 text-green-700 border-green-200"
-                                    }`}>
-                                    {team.members.length} members
-                                  </span>
-                                </div>
-                              </div>
-                            </td>
-                          ) : null}
-
-                          {/* Event Name Column - spans across team members */}
-                          {memberIndex === 0 ? (
-                            <td
-                              rowSpan={team.members.length}
-                              className={`px-4 py-4 border-r align-top ${
-                                theme === "dark"
-                                  ? `border-gray-700 ${
-                                      teamIndex % 2 === 0
-                                        ? "bg-gradient-to-br from-green-900/15 to-green-800/8"
-                                        : "bg-gradient-to-br from-blue-900/15 to-blue-800/8"
-                                    }`
-                                  : `border-gray-200 ${
-                                      teamIndex % 2 === 0
-                                        ? "bg-gradient-to-br from-green-50/60 to-green-100/40"
-                                        : "bg-gradient-to-br from-blue-50/60 to-blue-100/40"
-                                    }`
-                              }`}>
-                              <div className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                  <Target
-                                    className={`w-3 h-3 ${
-                                      teamIndex % 4 === 0
-                                        ? "text-blue-500"
-                                        : teamIndex % 4 === 1
-                                        ? "text-green-500"
-                                        : teamIndex % 4 === 2
-                                        ? "text-purple-500"
-                                        : "text-orange-500"
-                                    }`}
-                                  />
-                                  <p
-                                    className={`font-medium text-base ${
-                                      theme === "dark"
-                                        ? teamIndex % 2 === 0
-                                          ? "text-green-300"
-                                          : "text-blue-300"
-                                        : teamIndex % 2 === 0
-                                        ? "text-green-700"
-                                        : "text-blue-700"
-                                    }`}>
-                                    {team.eventName}
-                                  </p>
-                                </div>
-                                <span
-                                  className={`inline-block text-xs px-2 py-1 rounded-full border ${
-                                    theme === "dark"
-                                      ? teamIndex % 2 === 0
-                                        ? "bg-green-900/40 text-green-300 border-green-800/50"
-                                        : "bg-blue-900/40 text-blue-300 border-blue-800/50"
-                                      : teamIndex % 2 === 0
-                                      ? "bg-green-100/80 text-green-700 border-green-200"
-                                      : "bg-blue-100/80 text-blue-700 border-blue-200"
-                                  }`}>
-                                  Team Event
-                                </span>
-                              </div>
-                            </td>
-                          ) : null}
-
-                          {/* Participant Column */}
-                          <td
-                            className={`px-4 py-4 ${
-                              theme === "dark" ? "text-white" : "text-gray-900"
-                            }`}>
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                {memberIndex === 0 ? (
-                                  <div
-                                    className={`w-2 h-2 rounded-full ${
-                                      teamIndex % 4 === 0
-                                        ? "bg-blue-500 shadow-sm shadow-blue-500/50"
-                                        : teamIndex % 4 === 1
-                                        ? "bg-green-500 shadow-sm shadow-green-500/50"
-                                        : teamIndex % 4 === 2
-                                        ? "bg-purple-500 shadow-sm shadow-purple-500/50"
-                                        : "bg-orange-500 shadow-sm shadow-orange-500/50"
-                                    }`}
-                                    title="Team Leader"></div>
-                                ) : (
-                                  <div
-                                    className={`w-2 h-2 rounded-full ${
-                                      teamIndex % 4 === 0
-                                        ? "bg-blue-400/70"
-                                        : teamIndex % 4 === 1
-                                        ? "bg-green-400/70"
-                                        : teamIndex % 4 === 2
-                                        ? "bg-purple-400/70"
-                                        : "bg-orange-400/70"
-                                    }`}></div>
-                                )}
-                                <p className="font-medium">
-                                  {member.participantName}
-                                  {memberIndex === 0 && (
-                                    <span
-                                      className={`ml-2 text-xs px-2 py-1 rounded-full ${
-                                        theme === "dark"
-                                          ? "bg-yellow-900/40 text-yellow-300 border border-yellow-800/50"
-                                          : "bg-yellow-100/80 text-yellow-700 border border-yellow-200"
-                                      }`}>
-                                      Leader
-                                    </span>
-                                  )}
-                                </p>
-                              </div>
-                              {member.participantEmail && (
-                                <p
-                                  className={`text-sm ml-4 ${
-                                    theme === "dark"
-                                      ? "text-gray-400"
-                                      : "text-gray-600"
-                                  }`}>
-                                  {member.participantEmail}
-                                </p>
-                              )}
-                              {/* Member position indicator */}
-                              <div className="ml-4">
-                                <span
-                                  className={`text-xs px-2 py-0.5 rounded ${
-                                    theme === "dark"
-                                      ? "bg-gray-800/60 text-gray-400"
-                                      : "bg-gray-100/60 text-gray-500"
-                                  }`}>
-                                  Member {memberIndex + 1}/{team.members.length}
-                                </span>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Department Column */}
-                          <td
-                            className={`px-4 py-4 ${
-                              theme === "dark" ? "text-white" : "text-gray-900"
-                            }`}>
-                            <div>
-                              <p className="font-medium">{member.department}</p>
-                              <p
-                                className={`text-sm ${
-                                  theme === "dark"
-                                    ? "text-gray-400"
-                                    : "text-gray-600"
-                                }`}>
-                                {member.degree}
-                              </p>
-                            </div>
-                          </td>
-
-                          {/* Year & Level Column */}
-                          <td
-                            className={`px-4 py-4 ${
-                              theme === "dark" ? "text-white" : "text-gray-900"
-                            }`}>
-                            <div className="text-center">
-                              <div
-                                className={`inline-flex items-center px-3 py-1 rounded-full text-sm ${
-                                  member.level === "UG"
-                                    ? theme === "dark"
-                                      ? "bg-blue-900/30 text-blue-300"
-                                      : "bg-blue-100 text-blue-700"
-                                    : member.level === "PG"
-                                    ? theme === "dark"
-                                      ? "bg-purple-900/30 text-purple-300"
-                                      : "bg-purple-100 text-purple-700"
-                                    : theme === "dark"
-                                    ? "bg-orange-900/30 text-orange-300"
-                                    : "bg-orange-100 text-orange-700"
-                                }`}>
-                                {member.year}
-                                {member.year === "1"
-                                  ? "st"
-                                  : member.year === "2"
-                                  ? "nd"
-                                  : member.year === "3"
-                                  ? "rd"
-                                  : "th"}{" "}
-                                {member.level}
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Gender Column */}
-                          <td
-                            className={`px-4 py-4 ${
-                              theme === "dark" ? "text-white" : "text-gray-900"
-                            }`}>
-                            <div className="text-center">
-                              <span
-                                className={`inline-flex items-center px-3 py-1 rounded-full text-sm ${
-                                  member.gender === "Male"
-                                    ? theme === "dark"
-                                      ? "bg-blue-900/30 text-blue-300"
-                                      : "bg-blue-100 text-blue-700"
-                                    : member.gender === "Female"
-                                    ? theme === "dark"
-                                      ? "bg-pink-900/30 text-pink-300"
-                                      : "bg-pink-100 text-pink-700"
-                                    : theme === "dark"
-                                    ? "bg-gray-800 text-gray-300"
-                                    : "bg-gray-100 text-gray-700"
-                                }`}>
-                                {member.gender}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Coordinator Column - Only show for admins */}
-                          {userRole === "admin" && (
-                            <td
-                              className={`px-4 py-4 ${
-                                theme === "dark"
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}>
-                              <div className="flex items-center gap-2">
-                                <div
-                                  className={`w-2 h-2 rounded-full ${
-                                    team.registrantId === currentUserId
-                                      ? theme === "dark"
-                                        ? "bg-green-400"
-                                        : "bg-green-500"
-                                      : theme === "dark"
-                                      ? "bg-blue-400"
-                                      : "bg-blue-500"
-                                  }`}></div>
-                                <span
-                                  className={`text-sm ${
-                                    team.registrantId === currentUserId
-                                      ? theme === "dark"
-                                        ? "text-green-300"
-                                        : "text-green-700"
-                                      : theme === "dark"
-                                      ? "text-blue-300"
-                                      : "text-blue-700"
-                                  }`}>
-                                  {team.registrantId === currentUserId
-                                    ? "You"
-                                    : coordinators.find(
-                                        (c) => c._id === team.registrantId
-                                      )?.name || "Unknown"}
-                                </span>
-                              </div>
-                            </td>
-                          )}
-
-                          {/* Registration Date Column */}
-                          <td
-                            className={`px-4 py-4 text-sm ${
-                              theme === "dark"
-                                ? "text-gray-300"
-                                : "text-gray-600"
-                            }`}>
-                            {new Date(
-                              member.registrationDate
-                            ).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </td>
-                        </tr>
-                      ))
+                        Other Coordinators' Team Registrations (
+                        {otherTeamRegistrations.length})
+                      </h2>
+                      <p className="text-sm text-gray-500">
+                        Debug: userRole="{userRole}", otherCount=
+                        {otherTeamRegistrations.length}
+                      </p>
+                    </div>
+                  </div>
+                  {otherTeamRegistrations.length > 0 ? (
+                    <>
+                      <div className="mb-4 p-4 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
+                        <p className="text-sm">
+                          Debug: Found {otherTeamRegistrations.length} other
+                          team registrations
+                        </p>
+                        <ul className="text-xs mt-2">
+                          {otherTeamRegistrations.slice(0, 3).map((team, i) => (
+                            <li key={i}>
+                              {team.teamName} (registrant: {team.registrantId})
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <TeamRegistrationTable
+                        teams={otherTeamRegistrations}
+                        title="Other Coordinators' Team Registrations"
+                        userRole={userRole}
+                        currentUserId={currentUserId}
+                        coordinators={coordinators}
+                        onEdit={handleEditParticipant}
+                        onRemoveMember={handleRemoveMember}
+                        showCoordinatorColumn={true}
+                        showActionsColumn={true}
+                      />
+                    </>
+                  ) : (
+                    <div className="text-center py-8">
+                      <p className="text-gray-500">
+                        No other coordinators' team registrations found.
+                      </p>
+                    </div>
                   )}
-                </tbody>
-              </table>
+                </>
+              )}
+
+              {/* No registrations message */}
+              {filteredTeamRegistrations.length === 0 && (
+                <div className="text-center py-12 px-6">
+                  <p
+                    className={`text-lg ${
+                      theme === "dark" ? "text-gray-400" : "text-gray-600"
+                    }`}>
+                    No team registrations found matching your criteria.
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>
