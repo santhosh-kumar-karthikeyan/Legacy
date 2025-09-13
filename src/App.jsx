@@ -28,7 +28,9 @@ import EventRegistrationForm from "./components/EventRegistrationForm";
 import EventDetail from "./components/EventDetail";
 import TeamInvite from "./components/TeamInvite";
 import MyRegistrations from "./components/MyRegistrations";
+import CollegeRegistrations from "./components/CollegeRegistrations";
 import ToastContainer from "./components/ToastContainer";
+import ViewRegistrations from "./components/ViewRegistrations";
 
 export default function App() {
 
@@ -43,7 +45,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/auth/signin" element={<Login />} />
-              {/* { <Route path="/auth/signup" element={<Signup />} /> } */}
+              { <Route path="/auth/signup" element={<Signup />} /> }
               <Route
                 path="/auth/reset-password/:token"
                 element={<ResetPassword />}
@@ -117,11 +119,22 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              {/*
               <Route
                 path="/event-registration"
                 element={
                   <ProtectedRoute>
-                    <EventRegistrationForm />
+                    {/* Deprecated full page registration form now replaced by modal on /registrations 
+                    <ViewRegistrations />
+                  </ProtectedRoute>
+                }
+              />
+              */}
+              <Route
+                path="/registrations"
+                element={
+                  <ProtectedRoute>
+                    <ViewRegistrations />
                   </ProtectedRoute>
                 }
               />
@@ -130,6 +143,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <MyRegistrations />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/event-registration"
+                element={
+                  <ProtectedRoute>
+                    <CollegeRegistrations />
                   </ProtectedRoute>
                 }
               />

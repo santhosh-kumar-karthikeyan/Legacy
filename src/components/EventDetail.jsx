@@ -14,10 +14,11 @@ import {
   Send,
   CheckCircle,
   XCircle,
+  AlertTriangle,
 } from "lucide-react";
 import { apiService, registrationAPI } from "../services/api";
+import LiveFestivalBackground from "./LiveFestivalBackground";
 import CoordinatorsSection from "./CoordinatorsSection";
-import LiveAuroraWavesBackground from "./LiveAuroraWavesBackground";
 
 export default function EventDetail() {
   // Scroll to top on mount
@@ -459,7 +460,7 @@ export default function EventDetail() {
         }`}
       >
         {/* Live wallpaper */}
-        <LiveAuroraWavesBackground
+        <LiveFestivalBackground
           theme={theme === "dark" ? "dark" : "light"}
           intensity={1}
         />
@@ -491,7 +492,7 @@ export default function EventDetail() {
           theme === "dark" ? "bg-black/40" : "bg-gray-50/60"
         }`}
       >
-        <LiveAuroraWavesBackground
+        <LiveFestivalBackground
           theme={theme === "dark" ? "dark" : "light"}
           intensity={1}
         />
@@ -541,7 +542,7 @@ export default function EventDetail() {
       }`}
     >
       {/* 🔮 Live festival wallpaper */}
-      <LiveAuroraWavesBackground
+      <LiveFestivalBackground
         theme={theme === "dark" ? "dark" : "light"}
         intensity={1}
       />
@@ -702,39 +703,28 @@ export default function EventDetail() {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {event.registration_type === "solo" ? (
-                    <button
-                      onClick={handleSoloRegistration}
-                      disabled={isRegistering}
-                      className={`w-full py-3 px-6 rounded-xl font-medium transition-all duration-200 ${
-                        theme === "dark"
-                          ? "bg-white text-black hover:bg-gray-100 disabled:bg-gray-700 disabled:text-gray-400"
-                          : "bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-400 disabled:text-gray-200"
-                      }`}
-                    >
-                      {isRegistering ? "Registering..." : "Register Now"}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={handleTeamFormation}
-                      className={`w-full py-3 px-6 rounded-xl font-medium transition-all duration-200 ${
-                        userTeams.length > 0
-                          ? theme === "dark"
-                            ? "bg-gray-700 text-gray-400 cursor-not-allowed"
-                            : "bg-gray-200 text-gray-500 cursor-not-allowed"
-                          : theme === "dark"
-                          ? "bg-white text-black hover:bg-gray-100"
-                          : "bg-gray-900 text-white hover:bg-gray-800"
-                      }`}
-                      disabled={userTeams.length > 0}
-                    >
-                      <UserPlus className="w-4 h-4 inline mr-2" />
-                      {userTeams.length > 0
-                        ? "Team Already Formed"
-                        : "Form a Team"}
-                    </button>
-                  )}
+                <div
+                  className={`p-4 rounded-xl border text-center ${
+                    theme === "dark"
+                      ? "bg-amber-900/20 border-amber-900/30 text-amber-400"
+                      : "bg-amber-50 border-amber-200 text-amber-700"
+                  }`}
+                >
+                  <AlertTriangle className="w-6 h-6 mx-auto mb-2 text-amber-500" />
+                  <p className="font-medium mb-2">Registration Notice</p>
+                  <p className="text-sm mb-3 opacity-90">
+                    If you wish to register, please become a coordinator or contact a coordinator for assistance.
+                  </p>
+                  <button
+                    onClick={() => navigate('/coordinators')}
+                    className={`inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 hover:underline ${
+                      theme === "dark"
+                        ? "text-amber-300 hover:text-amber-200"
+                        : "text-amber-600 hover:text-amber-800"
+                    }`}
+                  >
+                    View Coordinators →
+                  </button>
                 </div>
               )}
             </div>

@@ -1,3 +1,7 @@
+// DEPRECATED: This full-page EventRegistrationForm has been replaced by the modal version (EventRegistrationModal)
+// and the consolidated ViewRegistrations page (/registrations). Keep temporarily for reference or potential rollback.
+// Consider removing after verification.
+
 import React, { useState, useEffect } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
@@ -5,6 +9,7 @@ import { X, ArrowLeft } from "lucide-react";
 import { apiService } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import registrationAPI from "../api/registrationAPI";
 
 export default function EventRegistrationForm() {
   const { theme } = useTheme();
@@ -14,6 +19,7 @@ export default function EventRegistrationForm() {
 
   const [allEvents, setAllEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [registrationFormData, setRegistrationFormData] = useState({
     eventId: "",
     eventType: "",
@@ -22,7 +28,7 @@ export default function EventRegistrationForm() {
       {
         name: "",
         level: "",
-        ugpg: "",
+        degree: "",
         dept: "",
         customDept: "",
         year: "",
@@ -324,7 +330,7 @@ export default function EventRegistrationForm() {
       participants: [...prev.participants, {
         name: "",
         level: "",
-        ugpg: "",
+        degree: "",
         dept: "",
         customDept: "",
         year: "",
@@ -348,13 +354,13 @@ export default function EventRegistrationForm() {
     
     // Reset dependent fields when level changes
     if (field === 'level') {
-      newParticipants[index].ugpg = '';
+      newParticipants[index].degree = '';
       newParticipants[index].dept = '';
       newParticipants[index].customDept = '';
       newParticipants[index].year = '';
     }
     // Reset dependent fields when degree changes
-    else if (field === 'ugpg') {
+    else if (field === 'degree') {
       newParticipants[index].dept = '';
       newParticipants[index].customDept = '';
       newParticipants[index].year = '';
@@ -386,10 +392,104 @@ export default function EventRegistrationForm() {
     return educationData[level].degrees[degree].years;
   };
 
-  const handleSubmit = () => {
-    // TODO: Add event handler logic here
-    console.log("Registration form data:", registrationFormData);
-    showToast("Registration form submitted successfully!", "success");
+  const handleSubmit = async () => {
+    // Prevent double submission
+    if (submitting) return;
+
+    try {
+      setSubmitting(true);
+
+      // Validate required fields
+      if (!registrationFormData.eventId) {
+        showToast("Please select an event", "error");
+        return;
+      }
+
+      if (registrationFormData.eventType === "group" && !registrationFormData.teamName.trim()) {
+        showToast("Please enter a team name", "error");
+        return;
+      }
+
+      if (registrationFormData.participants.length === 0) {
+        showToast("Please add at least one participant", "error");
+        return;
+      }
+
+      // Validate each participant
+      for (let i = 0; i < registrationFormData.participants.length; i++) {
+        const participant = registrationFormData.participants[i];
+        
+        if (!participant.name?.trim()) {
+          showToast(`Please enter name for participant ${i + 1}`, "error");
+          return;
+        }
+        
+        if (!participant.level) {
+          showToast(`Please select level for participant ${i + 1}`, "error");
+          return;
+        }
+        
+        if (!participant.degree) {
+          showToast(`Please select degree for participant ${i + 1}`, "error");
+          return;
+        }
+        
+        if (!participant.dept) {
+          showToast(`Please select department for participant ${i + 1}`, "error");
+          return;
+        }
+        
+        if (participant.dept === "Other" && !participant.customDept?.trim()) {
+          showToast(`Please specify department for participant ${i + 1}`, "error");
+          return;
+        }
+        
+        if (!participant.year) {
+          showToast(`Please select year for participant ${i + 1}`, "error");
+          return;
+        }
+        
+        if (!participant.gender) {
+          showToast(`Please select gender for participant ${i + 1}`, "error");
+          return;
+        }
+      }
+
+      // Submit registration
+      const response = await registrationAPI.registerEventWithParticipants(
+        registrationFormData.eventId,
+        registrationFormData.teamName || null,
+        registrationFormData.participants
+      );
+
+      if (response.success) {
+        showToast(
+          `Successfully registered ${registrationFormData.participants.length} participant${
+            registrationFormData.participants.length > 1 ? 's' : ''
+          } for the event!`,
+          "success"
+        );
+        
+        // Navigate back to home or event list
+        navigate("/");
+      } else {
+        showToast(response.message || "Registration failed", "error");
+      }
+
+    } catch (error) {
+      console.error("Registration error:", error);
+      
+      // Handle specific error messages from backend
+      if (error.response?.data?.message) {
+        showToast(error.response.data.message, "error");
+      } else if (error.message) {
+        showToast(error.message, "error");
+      } else {
+        showToast("An error occurred during registration. Please try again.", "error");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -605,8 +705,8 @@ export default function EventRegistrationForm() {
                         Degree *
                       </label>
                       <select
-                        value={participant.ugpg}
-                        onChange={(e) => updateParticipant(index, 'ugpg', e.target.value)}
+                        value={participant.degree}
+                        onChange={(e) => updateParticipant(index, 'degree', e.target.value)}
                         disabled={!participant.level}
                         className={`w-full px-4 py-3 rounded-lg border ${
                           theme === "dark"
@@ -633,14 +733,14 @@ export default function EventRegistrationForm() {
                       <select
                         value={participant.dept}
                         onChange={(e) => updateParticipant(index, 'dept', e.target.value)}
-                        disabled={!participant.ugpg}
+                        disabled={!participant.degree}
                         className={`w-full px-4 py-3 rounded-lg border ${
                           theme === "dark"
                             ? "bg-gray-800 border-gray-600 text-white disabled:opacity-50"
                             : "bg-white border-gray-300 text-gray-900 disabled:opacity-50"
                         } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}>
                         <option value="">Select department</option>
-                        {getAvailableDepartments(participant.level, participant.ugpg).map(dept => (
+                        {getAvailableDepartments(participant.level, participant.degree).map(dept => (
                           <option key={dept} value={dept}>
                             {dept}
                           </option>
@@ -680,14 +780,14 @@ export default function EventRegistrationForm() {
                       <select
                         value={participant.year}
                         onChange={(e) => updateParticipant(index, 'year', e.target.value)}
-                        disabled={!participant.ugpg}
+                        disabled={!participant.degree}
                         className={`w-full px-4 py-3 rounded-lg border ${
                           theme === "dark"
                             ? "bg-gray-800 border-gray-600 text-white disabled:opacity-50"
                             : "bg-white border-gray-300 text-gray-900 disabled:opacity-50"
                         } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}>
                         <option value="">Select year</option>
-                        {getAvailableYears(participant.level, participant.ugpg).map(year => (
+                        {getAvailableYears(participant.level, participant.degree).map(year => (
                           <option key={year} value={year}>
                             {year}{year === "1" ? "st" : year === "2" ? "nd" : year === "3" ? "rd" : "th"} Year
                           </option>
@@ -777,12 +877,15 @@ export default function EventRegistrationForm() {
               </button>
               <button
                 onClick={handleSubmit}
+                disabled={submitting}
                 className={`px-8 py-4 rounded-xl text-lg font-medium transition-colors ${
-                  theme === "dark"
+                  submitting
+                    ? "bg-blue-400 cursor-not-allowed"
+                    : theme === "dark"
                     ? "bg-blue-600 text-white hover:bg-blue-700"
                     : "bg-blue-600 text-white hover:bg-blue-700"
                 }`}>
-                Submit Registration
+                {submitting ? "Submitting..." : "Submit Registration"}
               </button>
             </div>
           </div>

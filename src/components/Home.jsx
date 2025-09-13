@@ -51,12 +51,7 @@ function OrganizerHeader({ theme, logoSrc, name }) {
           <img
             src={logoSrc}
             alt={`${name} logo`}
-            className={`h-12 w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 rounded-full object-contain border
-              ${
-                theme === "dark"
-                  ? "border-gray-700 bg-gray-900"
-                  : "border-gray-200 bg-white"
-              }`}
+            className="h-12 w-12 md:h-16 md:w-16 lg:h-20 lg:w-20 rounded-full object-contain"
             onError={() => setImgOk(false)}
             loading="eager"
           />
@@ -93,12 +88,10 @@ export default function Home() {
   const [allEvents, setAllEvents] = useState([]); // Store all events
   const [events, setEvents] = useState([]); // Filtered events for display
   const [filterType, setFilterType] = useState("");
-  const [filterClub, setFilterClub] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [eventTypes, setEventTypes] = useState([]);
-  const [availableClubs, setAvailableClubs] = useState([]); // Dynamic clubs from filtered events
   const [isRegistering, setIsRegistering] = useState(false);
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
   const [confirmEventName, setConfirmEventName] = useState("");
@@ -218,6 +211,7 @@ export default function Home() {
         setSelectedEvent(null);
         setConfirmEventName("");
         // Refresh events to update registration status
+        await fetchEvents();
       } else {
         // Show error but keep modal open
         setRegistrationModalError(response.message || "Registration failed");
@@ -275,8 +269,6 @@ export default function Home() {
 
       setEventTypes(["solo", "group"]);
 
-      // Note: clubs are now populated from events in applyFilters
-
       // Fetch initial events
       await fetchEvents();
     } catch (error) {
@@ -309,6 +301,8 @@ export default function Home() {
           registration_deadline:
             event.registration_deadline || event.applicationDeadline,
           max_participants: event.max_participants || event.maxApplications,
+          // Use backend computed actualSeatsTaken, fallback to applications count for solo events
+          actualSeatsTaken: event.actualSeatsTaken || (event.applications ? event.applications.length : 0),
         }));
 
         console.log("[Home] Mapped events:", fetchedEvents);
@@ -367,7 +361,7 @@ export default function Home() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [filterType, filterClub, search]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filterType, search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Handle escape key for modal
   useEffect(() => {
@@ -426,38 +420,6 @@ export default function Home() {
         (event) => event.registration_type === filterType
       );
     }
-
-    // Apply club filter
-    if (filterClub) {
-      filtered = filtered.filter(
-        (event) => event.organizing_club === filterClub
-      );
-    }
-
-    // Update available clubs based on current filters (excluding club filter itself)
-    let clubsFromCurrentFilter = [...allEventsData];
-
-    // Apply search filter for clubs
-    if (search.trim()) {
-      clubsFromCurrentFilter = clubsFromCurrentFilter.filter(
-        (event) =>
-          event.title.toLowerCase().includes(search.toLowerCase()) ||
-          event.description.toLowerCase().includes(search.toLowerCase()) ||
-          event.organizing_club.toLowerCase().includes(search.toLowerCase())
-      );
-    }
-
-    // Apply type filter for clubs
-    if (filterType) {
-      clubsFromCurrentFilter = clubsFromCurrentFilter.filter(
-        (event) => event.registration_type === filterType
-      );
-    }
-
-    const uniqueClubs = [
-      ...new Set(clubsFromCurrentFilter.map((event) => event.organizing_club)),
-    ].sort();
-    setAvailableClubs(uniqueClubs);
 
     setEvents(filtered);
   };
@@ -522,7 +484,7 @@ export default function Home() {
             {/* ======= Organizer Header (BIG) ======= */}
             <OrganizerHeader
               theme={theme}
-              logoSrc={new URL("../assets/images.jpeg", import.meta.url).href}
+              logoSrc={new URL("../assets/images.png", import.meta.url).href}
               name="Mepco Schlenk Engineering College"
             />
 
@@ -745,23 +707,6 @@ export default function Home() {
                     ))}
                   </select>
                 </div>
-
-                <select
-                  value={filterClub}
-                  onChange={(e) => setFilterClub(e.target.value)}
-                  className={`px-4 py-3 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm min-w-[140px] ${
-                    theme === "dark"
-                      ? "bg-gray-800/50 text-white focus:ring-gray-600 focus:bg-gray-800"
-                      : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20 focus:bg-white"
-                  }`}
-                >
-                  <option value="">All Clubs</option>
-                  {availableClubs.map((club, idx) => (
-                    <option key={club || idx} value={club}>
-                      {club}
-                    </option>
-                  ))}
-                </select>
               </div>
             </div>
           </div>

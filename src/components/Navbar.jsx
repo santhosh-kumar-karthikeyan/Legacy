@@ -503,7 +503,7 @@ export default function Navbar() {
                           )}
 
                           <Link
-                            to="/my-registrations"
+                            to="/event-registration"
                             onClick={() => setShowDropdown(false)}
                             className={`flex items-center px-4 py-2 text-sm transition-colors ${
                               theme === "dark"
@@ -512,7 +512,7 @@ export default function Navbar() {
                             }`}
                           >
                             <User className="w-4 h-4 mr-3" strokeWidth={1.5} />
-                            My Registrations
+                            Register For Your College
                           </Link>
 
                           <button
@@ -743,7 +743,7 @@ export default function Navbar() {
                   )}
 
                   <Link
-                    to="/my-registrations"
+                    to="/registrations"
                     onClick={() => setShowMobileMenu(false)}
                     className={`flex items-center px-3 py-2 rounded-lg text-sm transition-colors ${
                       theme === "dark"
@@ -752,7 +752,7 @@ export default function Navbar() {
                     }`}
                   >
                     <User className="w-4 h-4 mr-3" strokeWidth={1.5} />
-                    My Registrations
+                    Register For Your College
                   </Link>
 
                   <button

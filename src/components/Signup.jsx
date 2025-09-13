@@ -1,900 +1,898 @@
-// This file has been removed. Use PaymentSignup instead.
+import React, { useState, useEffect } from "react";
 import { useFormik } from "formik";
-import { useState, useEffect } from "react";
-import qrImage from "../assets/GooglePay_QR.png"; // Replace with your actual QR code image path
+import * as Yup from "yup";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
 import { useTheme } from "../contexts/ThemeContext";
 import { getCollegesList, getCityByCollege } from "../utils/collegeUtils";
-import { getDepartmentList, getTypeByDepartment } from "../utils/deptUtils";
 import {
-  User,
   Calendar,
+  ChevronDown,
+  Eye,
+  EyeOff,
   GraduationCap,
   Mail,
+  MapPin,
+  User,
   Lock,
   Phone,
   Users,
+  X,
 } from "lucide-react";
 
 export default function Signup() {
-  const { signup } = useAuth();
   const { success, error } = useToast();
   const { theme } = useTheme();
   const [isLoading, setIsLoading] = useState(false);
-  const [showQRModal, setShowQRModal] = useState(false);
-  const [pendingSignupValues, setPendingSignupValues] = useState(null);
-  const [transactionId, setTransactionId] = useState("");
-  const [transactionError, setTransactionError] = useState("");
+  const [showOTPModal, setShowOTPModal] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
   const navigate = useNavigate();
-  
+  const [phoneNumberError, setPhoneNumberError] = useState("");
 
+  // State for cascading dropdowns
+  const [selectedLevel, setSelectedLevel] = useState("");
+  const [selectedDegree, setSelectedDegree] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState("");
+  const [availableDegrees, setAvailableDegrees] = useState([]);
+  const [availableDepartments, setAvailableDepartments] = useState([]);
+  const [availableYears, setAvailableYears] = useState([]);
+
+  // State for college management
+  const [colleges, setColleges] = useState([]);
+  const [filteredColleges, setFilteredColleges] = useState([]);
+  const [showCollegeDropdown, setShowCollegeDropdown] = useState(false);
+
+  // Load colleges on component mount
+  useEffect(() => {
+    const collegesList = getCollegesList();
+    setColleges(collegesList);
+    setFilteredColleges(collegesList);
+  }, []);
+
+  // Handle level change
+  const handleLevelChange = (level) => {
+    setSelectedLevel(level);
+    setSelectedDegree("");
+    setSelectedDepartment("");
+    formik.setFieldValue("level", level);
+    formik.setFieldValue("degree", "");
+    formik.setFieldValue("department", "");
+    formik.setFieldValue("year", "");
+
+    if (level && educationData[level]) {
+      const degrees = Object.keys(educationData[level].degrees);
+      setAvailableDegrees(degrees);
+      setAvailableDepartments([]);
+      setAvailableYears([]);
+    } else {
+      setAvailableDegrees([]);
+      setAvailableDepartments([]);
+      setAvailableYears([]);
+    }
+  };
+
+  // Handle degree change
+  const handleDegreeChange = (degree) => {
+    setSelectedDegree(degree);
+    setSelectedDepartment("");
+    formik.setFieldValue("degree", degree);
+    formik.setFieldValue("department", "");
+    formik.setFieldValue("year", "");
+
+    if (
+      selectedLevel &&
+      degree &&
+      educationData[selectedLevel]?.degrees[degree]
+    ) {
+      const departments =
+        educationData[selectedLevel].degrees[degree].departments;
+      const years = educationData[selectedLevel].degrees[degree].years;
+      setAvailableDepartments(departments);
+      setAvailableYears(years);
+    } else {
+      setAvailableDepartments([]);
+      setAvailableYears([]);
+    }
+  };
+
+  // Handle department change
+  const handleDepartmentChange = (department) => {
+    setSelectedDepartment(department);
+    formik.setFieldValue("department", department);
+  };
+
+  // Handle college search
+  const handleCollegeSearch = (searchTerm) => {
+    formik.setFieldValue("collegeName", searchTerm);
+
+    if (searchTerm.trim() === "") {
+      setFilteredColleges(colleges);
+      setShowCollegeDropdown(false);
+      formik.setFieldValue("city", "");
+    } else {
+      const filtered = colleges.filter((college) =>
+        college.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredColleges(filtered);
+      setShowCollegeDropdown(true);
+    }
+  };
+
+  // Handle college selection
+  const handleCollegeSelect = (college) => {
+    formik.setFieldValue("collegeName", college);
+    setShowCollegeDropdown(false);
+
+    // Auto-fill city
+    const city = getCityByCollege(college);
+    if (city) {
+      formik.setFieldValue("city", city);
+    }
+  };
+
+  // Education data structure based on Indian standards
+  const educationData = {
+    UG: {
+      degrees: {
+        BE: {
+          name: "Bachelor of Engineering",
+          departments: [
+            "Computer Science Engineering",
+            "Electronics and Communication Engineering",
+            "Electrical and Electronics Engineering",
+            "Mechanical Engineering",
+            "Civil Engineering",
+            "Chemical Engineering",
+            "Biomedical Engineering",
+            "Aerospace Engineering",
+            "Automobile Engineering",
+            "Information Technology",
+            "Other",
+          ],
+          years: ["1", "2", "3", "4"],
+        },
+        BTech: {
+          name: "Bachelor of Technology",
+          departments: [
+            "Computer Science and Engineering",
+            "Information Technology",
+            "Electronics and Communication Engineering",
+            "Electrical Engineering",
+            "Mechanical Engineering",
+            "Civil Engineering",
+            "Chemical Engineering",
+            "Biotechnology",
+            "Other",
+          ],
+          years: ["1", "2", "3", "4"],
+        },
+        BSc: {
+          name: "Bachelor of Science",
+          departments: [
+            "Computer Science",
+            "Information Technology",
+            "Mathematics",
+            "Physics",
+            "Chemistry",
+            "Biology",
+            "Biotechnology",
+            "Microbiology",
+            "Environmental Science",
+            "Statistics",
+            "Other",
+          ],
+          years: ["1", "2", "3"],
+        },
+        BCA: {
+          name: "Bachelor of Computer Applications",
+          departments: [
+            "Computer Applications",
+            "Software Development",
+            "Information Technology",
+            "Other",
+          ],
+          years: ["1", "2", "3"],
+        },
+        BA: {
+          name: "Bachelor of Arts",
+          departments: [
+            "English",
+            "Tamil",
+            "Hindi",
+            "History",
+            "Economics",
+            "Political Science",
+            "Psychology",
+            "Sociology",
+            "Philosophy",
+            "Literature",
+            "Other",
+          ],
+          years: ["1", "2", "3"],
+        },
+        BCom: {
+          name: "Bachelor of Commerce",
+          departments: [
+            "Commerce",
+            "Accounting and Finance",
+            "Business Administration",
+            "Banking and Insurance",
+            "Other",
+          ],
+          years: ["1", "2", "3"],
+        },
+        BBA: {
+          name: "Bachelor of Business Administration",
+          departments: [
+            "Business Administration",
+            "Marketing",
+            "Finance",
+            "Human Resources",
+            "Operations Management",
+            "Other",
+          ],
+          years: ["1", "2", "3"],
+        },
+        BMS: {
+          name: "Bachelor of Management Studies",
+          departments: [
+            "Management Studies",
+            "Business Management",
+            "Operations Management",
+            "Marketing",
+            "Finance",
+            "Other",
+          ],
+          years: ["1", "2", "3"],
+        },
+      },
+    },
+    PG: {
+      degrees: {
+        MTech: {
+          name: "Master of Technology",
+          departments: [
+            "Computer Science and Engineering",
+            "Information Technology",
+            "Electronics and Communication Engineering",
+            "Electrical Engineering",
+            "Mechanical Engineering",
+            "Civil Engineering",
+            "Chemical Engineering",
+            "Biotechnology",
+            "Other",
+          ],
+          years: ["1", "2"],
+        },
+        ME: {
+          name: "Master of Engineering",
+          departments: [
+            "Computer Science and Engineering",
+            "Information Technology",
+            "Electronics and Communication Engineering",
+            "Electrical Engineering",
+            "Mechanical Engineering",
+            "Civil Engineering",
+            "Chemical Engineering",
+            "Biotechnology",
+            "Other",
+          ],
+          years: ["1", "2"],
+        },
+        MSc: {
+          name: "Master of Science",
+          departments: [
+            "Computer Science",
+            "Information Technology",
+            "Mathematics",
+            "Physics",
+            "Chemistry",
+            "Biology",
+            "Biotechnology",
+            "Microbiology",
+            "Environmental Science",
+            "Statistics",
+            "Other",
+          ],
+          years: ["1", "2"],
+        },
+        MCA: {
+          name: "Master of Computer Applications",
+          departments: [
+            "Computer Applications",
+            "Software Development",
+            "Information Technology",
+            "Other",
+          ],
+          years: ["1", "2", "3"],
+        },
+        MA: {
+          name: "Master of Arts",
+          departments: [
+            "English",
+            "Tamil",
+            "Hindi",
+            "History",
+            "Economics",
+            "Political Science",
+            "Psychology",
+            "Sociology",
+            "Philosophy",
+            "Literature",
+            "Other",
+          ],
+          years: ["1", "2"],
+        },
+        MCom: {
+          name: "Master of Commerce",
+          departments: [
+            "Commerce",
+            "Accounting and Finance",
+            "Business Administration",
+            "Banking and Insurance",
+            "Other",
+          ],
+          years: ["1", "2"],
+        },
+        MBA: {
+          name: "Master of Business Administration",
+          departments: [
+            "Business Administration",
+            "Marketing",
+            "Finance",
+            "Human Resources",
+            "Operations Management",
+            "Information Systems",
+            "Other",
+          ],
+          years: ["1", "2"],
+        },
+        MSW: {
+          name: "Master of Social Work",
+          departments: [
+            "Social Work",
+            "Community Development",
+            "Social Welfare",
+            "Human Rights",
+            "Development Studies",
+            "Other",
+          ],
+          years: ["1", "2"],
+        },
+        PhD: {
+          name: "Doctor of Philosophy",
+          departments: [
+            "Computer Science",
+            "Information Technology",
+            "Mathematics",
+            "Physics",
+            "Chemistry",
+            "Biology",
+            "Mechanical Engineering",
+            "Civil Engineering",
+            "Electrical Engineering",
+            "Electronics and Communication Engineering",
+            "English",
+            "Tamil",
+            "Hindi",
+            "History",
+            "Economics",
+            "Political Science",
+            "Psychology",
+            "Sociology",
+            "Philosophy",
+            "Other",
+          ],
+          years: ["1", "2", "3", "4", "5"],
+        },
+      },
+    },
+  };
+
+  // Formik form handling
   const formik = useFormik({
     initialValues: {
       name: "",
-      year: "",
-      dept: "",
-      ugpg: "",
       email: "",
+      phoneNumber: "",
       password: "",
       confirmPassword: "",
-      gender: "",
-      phoneNumber: "",
-      college: "",
+      collegeName: "",
       city: "",
+      level: "",
+      degree: "",
+      department: "",
+      year: "",
+      gender: "",
+      showPassword: false,
+      showConfirmPassword: false,
     },
+    validationSchema: Yup.object({
+      name: Yup.string()
+        .min(3, "Name must be at least 3 characters")
+        .max(100, "Name must be at most 100 characters")
+        .required("Name is required"),
+      email: Yup.string()
+        .email("Invalid email address")
+        .required("Email is required"),
+      phoneNumber: Yup.string()
+        .matches(
+          /^[6-9]\d{9}$/,
+          "Phone number must be a valid 10-digit Indian number"
+        )
+        .required("Phone number is required"),
+      password: Yup.string()
+        .min(8, "Password must be at least 8 characters")
+        .matches(
+          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
+          "Password must contain uppercase, lowercase, number and special character"
+        )
+        .required("Password is required"),
+      confirmPassword: Yup.string()
+        .oneOf([Yup.ref("password"), null], "Passwords must match")
+        .required("Confirm password is required"),
+      collegeName: Yup.string().required("College name is required"),
+      city: Yup.string().required("City is required"),
+      level: Yup.string().required("Education level is required"),
+      degree: Yup.string().required("Degree is required"),
+      department: Yup.string().required("Department is required"),
+      year: Yup.string().required("Year is required"),
+      gender: Yup.string().required("Gender is required"),
+    }),
     validate: (values) => {
-      const errors = validate(values);
-      console.log("Formik validate called", values, errors);
+      const errors = {};
+
+      // Phone number validation
+      if (values.phoneNumber && !/^[6-9]\d{9}$/.test(values.phoneNumber)) {
+        setPhoneNumberError(
+          "Phone number must be a valid 10-digit Indian number starting with 6-9"
+        );
+      } else {
+        setPhoneNumberError("");
+      }
+
       return errors;
     },
-    onSubmit: (values) => {
-      console.log("[LOG] Formik onSubmit called", values);
-      setPendingSignupValues(values);
-      setShowQRModal(true);
-      console.log("[LOG] QR Modal should now be visible");
+    onSubmit: async (values) => {
+      setIsLoading(true);
+      try {
+        // Transform form values to match backend schema
+        const signupData = {
+          name: values.name.trim(),
+          level: values.level,
+          degree: values.degree,
+          dept: values.department,
+          year: values.year,
+          gender: values.gender,
+          phoneNumber: values.phoneNumber,
+          email: values.email,
+          password: values.password,
+          college: values.collegeName.trim(),
+          city: values.city,
+          role: "user",
+        };
+
+        console.log("Sending signup data:", signupData);
+        console.log("College name being sent:", values.collegeName);
+
+        const response = await fetch("/api/v1/user/signup", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(signupData),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          success(
+            "Signup successful! Please check your email for OTP verification."
+          );
+          setUserEmail(values.email);
+          setShowOTPModal(true);
+          formik.resetForm();
+        } else {
+          error(result.message || "Signup failed");
+        }
+      } catch (err) {
+        console.error("Error in signup:", err);
+        error("Signup failed. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
     },
   });
 
-  // Update UG/PG type when department changes
-  useEffect(() => {
-    console.log("useEffect: dept changed", formik.values.dept);
-    if (formik.values.dept) {
-      const ugpg = getTypeByDepartment(formik.values.dept);
-      console.log("Auto-filling ugpg:", ugpg);
-      formik.setFieldValue("ugpg", ugpg);
-    } else {
-      formik.setFieldValue("ugpg", "");
-    }
-  }, [formik.values.dept]);
-
-  // Update city when college changes
-  useEffect(() => {
-    console.log("useEffect: college changed", formik.values.college);
-    if (formik.values.college) {
-      const city = getCityByCollege(formik.values.college);
-      console.log("Auto-filling city:", city);
-      formik.setFieldValue("city", city);
-    } else {
-      formik.setFieldValue("city", "");
-    }
-  }, [formik.values.college]);
-
-  function validate(values) {
-    const errors = {};
-    // Log every validation run
-    console.log("validate() called", values);
-
-    if (!values.name) errors.name = "Name is required";
-    else if (values.name.length < 2)
-      errors.name = "Name must be at least 2 characters";
-
-    if (!values.year) errors.year = "Year is required";
-    else {
-      // Check year validity based on department
-      if (
-        values.dept === "MBA" ||
-        values.dept === "MCA" ||
-        values.dept === "M.E."
-      ) {
-        if (!["1", "2"].includes(values.year))
-          errors.year = "MBA/MCA/M.E. students can only select 1st or 2nd year";
-      } else if (values.dept === "Ph.D") {
-        if (!["1", "2", "3", "4", "5", "6"].includes(values.year))
-          errors.year = "Ph.D students can only select 1st to 6th year";
-      } else if (values.dept) {
-        if (!["3", "4"].includes(values.year))
-          errors.year =
-            "Undergraduate students can only select 3rd or 4th year";
-      } else {
-        if (!["1", "2", "3", "4"].includes(values.year))
-          errors.year = "Please select a valid year";
-      }
+  // OTP verification function
+  const handleOTPVerification = async () => {
+    if (!otp || otp.length !== 6) {
+      error("Please enter a valid 6-digit OTP");
+      return;
     }
 
-    if (!values.dept) errors.dept = "Department is required";
-
-    if (!values.email) errors.email = "Email is required";
-    else if (!/^\S+@\S+\.\S+$/.test(values.email))
-      errors.email = "Please enter a valid email address";
-
-    if (!values.password) errors.password = "Password is required";
-    else if (values.password.length < 6)
-      errors.password = "Password must be at least 6 characters";
-
-    if (!values.confirmPassword)
-      errors.confirmPassword = "Please confirm your password";
-    else if (values.password !== values.confirmPassword)
-      errors.confirmPassword = "Passwords do not match";
-
-    if (!values.gender) errors.gender = "Gender is required";
-
-    if (!values.phoneNumber) errors.phoneNumber = "Phone number is required";
-    else if (!/^[6-9]\d{9}$/.test(values.phoneNumber))
-      errors.phoneNumber = "Please enter a valid 10-digit mobile number";
-
-    console.log("validate() errors", errors);
-    return errors;
-  }
-
-async function handleSignup(values, transactionId) {
-  console.log("handleSignup called", values, transactionId);
-  setIsLoading(true);
-
-  const signupData = {
-    name: values.name,
-    year: values.year,
-    dept: values.dept,
-    email: values.email,
-    password: values.password,
-    gender: values.gender,
-    phoneNumber: values.phoneNumber,
-    college: values.college,
-    city: values.city,
-    ugpg: values.ugpg,
-    transactionId: transactionId,
-    feeAmount: 300, // <-- Optional: persist fee for auditing
-    feeCurrency: "INR",
-  };
-
-    console.log("signupData to be sent:", signupData);
-
+    setOtpLoading(true);
     try {
-      const result = await signup(signupData);
-      console.log("signup() result:", result);
+      const response = await fetch("/api/v1/user/verify-otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: userEmail,
+          otp: otp,
+        }),
+      });
+
+      const result = await response.json();
 
       if (result.success) {
-        success(result.message);
-        formik.resetForm();
-        setTimeout(
-          () =>
-            navigate("/auth/signin", {
-              state: { notVerified: true },
-            }),
-          1500
-        );
+        success("Email verified successfully! You can now log in.");
+        setShowOTPModal(false);
+        setOtp("");
+        setUserEmail("");
+        navigate("/auth/signin");
       } else {
-        error(result.message);
+        error(result.message || "OTP verification failed");
       }
     } catch (err) {
-      console.error("Error in handleSignup:", err);
-      error("Signup failed. See console for details.");
-    }
-
-    setIsLoading(false);
-  }
-
-  const departments = [
-    "CSE",
-    "IT",
-    "AIDS",
-    "ECE",
-    "EEE",
-    "MECH",
-    "CIVIL",
-    "Bio-Tech",
-    "BME",
-    "MBA",
-    "MCA",
-    "Arch",
-    "Ph.D",
-    "M.E.",
-  ];
-
-  // Get available years based on selected department
-  const getAvailableYears = (dept) => {
-    if (dept === "MBA" || dept === "MCA" || dept === "M.E.") {
-      return [
-        { value: "1", label: "1st" },
-        { value: "2", label: "2nd" },
-      ];
-    } else if (dept === "Ph.D") {
-      return [
-        { value: "1", label: "1st" },
-        { value: "2", label: "2nd" },
-        { value: "3", label: "3rd" },
-        { value: "4", label: "4th" },
-        { value: "5", label: "5th" },
-        { value: "6", label: "6th" },
-      ];
-    } else {
-      return [
-        { value: "1", label: "1st" },
-        { value: "2", label: "2nd" },
-        { value: "3", label: "3rd" },
-        { value: "4", label: "4th" },
-      ];
+      console.error("OTP verification error:", err);
+      error("OTP verification failed");
+    } finally {
+      setOtpLoading(false);
     }
   };
 
-  // Handle department change and reset year if needed
-  const handleDepartmentChange = (e) => {
-    const newDept = e.target.value;
-    formik.setFieldValue("dept", newDept);
+  // Resend OTP function
+  const handleResendOTP = async () => {
+    setOtpLoading(true);
+    try {
+      const response = await fetch("/api/v1/user/resend-otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: userEmail,
+        }),
+      });
 
-    // Reset year when department changes
-    const currentYear = formik.values.year;
-    const availableYears = getAvailableYears(newDept);
-    const isCurrentYearValid = availableYears.some(
-      (year) => year.value === currentYear
-    );
+      const result = await response.json();
 
-    if (!isCurrentYearValid) {
-      formik.setFieldValue("year", "");
+      if (result.success) {
+        success("New OTP sent to your email!");
+        setOtp("");
+      } else {
+        error(result.message || "Failed to resend OTP");
+      }
+    } catch (err) {
+      console.error("Resend OTP error:", err);
+      error("Failed to resend OTP");
+    } finally {
+      setOtpLoading(false);
     }
   };
 
   return (
     <main
-      className={`min-h-screen flex items-center justify-center px-4 py-12 transition-all duration-300 ${
-        theme === "dark" ? "bg-black" : "bg-gray-50"
-      }`}
-    >
-      {/* QR Modal (theme-aware + glass-morphism to match form) */}
-      {showQRModal && (
+      className={`min-h-screen flex items-center justify-center p-4 transition-colors duration-300 ${
+        theme === "dark"
+          ? "bg-gradient-to-br from-gray-900 via-gray-800 to-black"
+          : "bg-gradient-to-br from-blue-50 via-white to-gray-100"
+      }`}>
+      {/* OTP Verification Modal */}
+      {showOTPModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="qr-modal-title"
-        >
+          aria-labelledby="otp-modal-title">
           <div
-            className={`w-full max-w-sm rounded-2xl border p-6 sm:p-8 relative transition-all duration-300 ${
+            className={`w-full max-w-md rounded-2xl p-8 space-y-6 border backdrop-blur-sm ${
               theme === "dark"
-                ? "bg-gray-900/90 border-gray-800/60 shadow-2xl shadow-black/50"
-                : "bg-white/95 border-gray-200/60 shadow-2xl shadow-gray-900/10"
-            }`}
-          >
-            {/* Close (X) */}
-            <button
-              type="button"
-              onClick={() => {
-                setShowQRModal(false);
-                setTransactionId("");
-                setTransactionError("");
-                setUpiId("");
-                setUpiError("");
-                console.log("[LOG] QR Modal cancelled (X)");
-              }}
-              className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-sm font-medium transition ${
-                theme === "dark"
-                  ? "text-gray-400 hover:bg-gray-800 hover:text-white"
-                  : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-              }`}
-              aria-label="Close payment modal"
-              disabled={isLoading}
-            >
-              ×
-            </button>
-
+                ? "bg-gray-900/95 border-gray-800/50 shadow-2xl shadow-black/50"
+                : "bg-white/95 border-gray-200/50 shadow-2xl shadow-gray-900/10"
+            }`}>
             {/* Header */}
-            <h2
-              id="qr-modal-title"
-              className={`text-center text-lg font-bold mb-1 ${
-                theme === "dark" ? "text-white" : "text-gray-900"
-              }`}
-            >
-              Payment Required
-            </h2>
-
-            {/* Fee + method note */}
-            <p
-              className={`text-center text-sm mb-4 ${
-                theme === "dark" ? "text-gray-300" : "text-gray-700"
-              }`}
-            >
-              Registration fee:{" "}
-              <span className="font-semibold">₹300 per individual</span>.
-              Payment via <span className="font-semibold">UPI only</span>.
-            </p>
-
-            {/* QR */}
-            <img
-              src={qrImage}
-              alt="QR Code"
-              className="mx-auto mb-4 max-h-48 rounded-lg select-none"
-              draggable="false"
-            />
-
-            {/* Instructions */}
-            <p
-              className={`text-center text-sm mb-4 ${
-                theme === "dark" ? "text-gray-300" : "text-gray-700"
-              }`}
-            >
-              Scan the QR code above and pay. Enter your{" "}
-              <span className="font-medium">UPI ID</span> and{" "}
-              <span className="font-medium">Transaction ID</span> to continue.
-            </p>
-
-           
-
-            {/* Transaction ID */}
-            <div className="space-y-2">
-              <label
-                htmlFor="transactionId"
-                className={`block text-xs font-medium uppercase tracking-wider ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-700"
-                }`}
-              >
-                Transaction ID
-              </label>
-              <input
-                id="transactionId"
-                type="text"
-                className={`w-full rounded-xl border-0 px-4 py-3 text-sm transition-all duration-200 focus:outline-none focus:ring-2 ${
+            <div className="flex items-center justify-between">
+              <h2
+                id="otp-modal-title"
+                className={`text-xl font-bold ${
+                  theme === "dark" ? "text-white" : "text-gray-900"
+                }`}>
+                Verify Email
+              </h2>
+              <button
+                onClick={() => {
+                  setShowOTPModal(false);
+                  setOtp("");
+                  setUserEmail("");
+                }}
+                className={`p-2 rounded-full transition-colors ${
                   theme === "dark"
-                    ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                    : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
+                    ? "hover:bg-gray-800 text-gray-400 hover:text-white"
+                    : "hover:bg-gray-100 text-gray-600 hover:text-gray-900"
                 }`}
-                placeholder="Enter Transaction ID"
-                value={transactionId}
-                onChange={(e) => {
-                  setTransactionId(e.target.value);
-                  setTransactionError("");
-                  console.log(
-                    "[LOG] Transaction ID input changed:",
-                    e.target.value
-                  );
-                }}
-                autoFocus
-                disabled={isLoading}
-                onKeyDown={async (e) => {
-                  if (
-                    e.key === "Enter" &&
-                    transactionId.trim() &&
-                    !isLoading
-                  ) {
-                    e.preventDefault();
+                aria-label="Close verification modal">
+                <X size={20} />
+              </button>
+            </div>
 
-                    // Validate UPI quickly before submit
-                    const upiOk = /^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(
-                      upiId.trim()
-                    );
-                    if (!upiOk) {
-                      setUpiError("Enter a valid UPI ID (e.g., name@bank).");
-                      return;
-                    }
+            {/* Content */}
+            <div className="space-y-4">
+              <p
+                className={`text-sm ${
+                  theme === "dark" ? "text-gray-300" : "text-gray-600"
+                }`}>
+                We've sent a 6-digit verification code to{" "}
+                <span className="font-medium">{userEmail}</span>
+              </p>
 
-                    setShowQRModal(false);
-                    console.log(
-                      "[LOG] Submitting signup with UPI + transactionId (Enter):",
-                      upiId.trim(),
-                      transactionId.trim()
-                    );
-                    await handleSignup(
-                      pendingSignupValues,
-                      transactionId.trim(),
-                      upiId.trim()
-                    );
-                    setTransactionId("");
-                    setTransactionError("");
-                    setUpiId("");
-                    setUpiError("");
-                    setPendingSignupValues(null);
-                  }
-                }}
-              />
-              {transactionError && (
-                <p className="text-xs text-red-500 font-medium">
-                  {transactionError}
-                </p>
-              )}
+              <div className="space-y-2">
+                <label
+                  htmlFor="otp"
+                  className={`block text-sm font-medium ${
+                    theme === "dark" ? "text-gray-200" : "text-gray-700"
+                  }`}>
+                  Verification Code
+                </label>
+                <input
+                  type="text"
+                  id="otp"
+                  value={otp}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+                    setOtp(value);
+                  }}
+                  placeholder="Enter 6-digit code"
+                  className={`w-full px-4 py-3 rounded-xl border text-center text-lg font-mono tracking-widest transition-all focus:outline-none focus:ring-2 ${
+                    theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}
+                  maxLength={6}
+                />
+              </div>
             </div>
 
             {/* Actions */}
-            <div className="mt-6 flex gap-3">
+            <div className="flex gap-3">
               <button
+                onClick={() => {
+                  setShowOTPModal(false);
+                  setOtp("");
+                  setUserEmail("");
+                }}
                 className={`flex-1 rounded-xl py-3 text-sm font-medium transition ${
                   theme === "dark"
-                    ? "bg-gray-800 text-white hover:bg-gray-700 disabled:bg-gray-800/70 disabled:text-gray-400"
-                    : "bg-gray-100 text-gray-900 hover:bg-gray-200 disabled:bg-gray-100 disabled:text-gray-400"
+                    ? "bg-gray-800 text-gray-200 hover:bg-gray-700"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
-                onClick={() => {
-                  setShowQRModal(false);
-                  setTransactionId("");
-                  setTransactionError("");
-                  setUpiId("");
-                  setUpiError("");
-                  console.log("[LOG] QR Modal cancelled (button)");
-                }}
                 type="button"
-                disabled={isLoading}
-              >
+                disabled={otpLoading}>
                 Cancel
               </button>
 
               <button
+                onClick={handleOTPVerification}
                 className={`flex-1 rounded-xl py-3 text-sm font-medium transition disabled:opacity-60 ${
                   theme === "dark"
                     ? "bg-white text-black hover:bg-gray-100"
                     : "bg-gray-900 text-white hover:bg-gray-800"
                 }`}
-                onClick={async (e) => {
-                  e.preventDefault();
-
-                  if (!transactionId.trim()) {
-                    setTransactionError("Transaction ID is required");
-                    console.log("[LOG] Transaction ID missing, cannot submit");
-                    return;
-                  }
-
-                  setShowQRModal(false);
-                  console.log(
-                    "[LOG] Submitting signup with transactionId:",
-                  
-                    transactionId.trim()
-                  );
-                  await handleSignup(
-                    pendingSignupValues,
-                    transactionId.trim(),
-                  );
-                  setTransactionId("");
-                  setTransactionError("");
-                  setPendingSignupValues(null);
-                }}
                 type="button"
-                disabled={isLoading || !transactionId.trim()}
-              >
-                Submit
+                disabled={otpLoading || !otp || otp.length !== 6}>
+                {otpLoading ? "Verifying..." : "Verify"}
+              </button>
+            </div>
+
+            {/* Resend OTP */}
+            <div className="text-center">
+              <button
+                onClick={handleResendOTP}
+                className={`text-sm font-medium transition ${
+                  theme === "dark"
+                    ? "text-blue-400 hover:text-blue-300"
+                    : "text-blue-600 hover:text-blue-500"
+                }`}
+                type="button"
+                disabled={otpLoading}>
+                Didn't receive code? Resend
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-2xl">
         {/* Modern glass-morphism container */}
         <div
           className={`rounded-2xl p-8 space-y-8 border backdrop-blur-sm transition-all duration-300 ${
             theme === "dark"
               ? "bg-gray-900/80 border-gray-800/50 shadow-2xl shadow-black/50"
               : "bg-white/90 border-gray-200/50 shadow-2xl shadow-gray-900/10"
-          }`}
-        >
+          }`}>
           {/* Minimalist header */}
           <div className="text-center space-y-6">
             <div className="space-y-3">
               <h1
-                className={`text-2xl font-bold tracking-tight ${
+                className={`text-3xl font-bold tracking-tight ${
                   theme === "dark" ? "text-white" : "text-gray-900"
-                }`}
-              >
-                Create Account
+                }`}>
+                Join Legacy'25
               </h1>
               <p
                 className={`text-sm ${
                   theme === "dark" ? "text-gray-400" : "text-gray-600"
-                }`}
-              >
-                Join Legacy 2025 and register for events
+                }`}>
+                Create your account to participate
               </p>
             </div>
           </div>
 
-          {/* Sleek form design */}
-          <form onSubmit={formik.handleSubmit} className="space-y-5">
-            {/* College Dropdown */}
-            <div className="space-y-2">
-              <label
-                htmlFor="college"
-                className={`block text-xs font-medium uppercase tracking-wider ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-700"
-                }`}
-              >
-                College Name
-              </label>
-              <div className="relative">
-                <select
-                  name="college"
-                  id="college"
-                  className={`w-full pl-4 pr-4 py-4 rounded-xl border-0 transition-all duration-200 appearance-none focus:outline-none focus:ring-2 text-sm ${
-                    theme === "dark"
-                      ? "bg-gray-800/50 text-white focus:ring-gray-600 focus:bg-gray-800"
-                      : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20 focus:bg-white"
-                  }`}
-                  onChange={formik.handleChange}
-                  value={formik.values.college}
-                  onBlur={formik.handleBlur}
-                  disabled={isLoading}
-                >
-                  <option value="">Select College</option>
-                  {getCollegesList().map((college, idx) => (
-                    <option key={college + "-" + idx} value={college}>
-                      {college}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {formik.touched.college && formik.errors.college && (
-                <p className="text-xs text-red-500 font-medium mt-1">
-                  {formik.errors.college}
-                </p>
-              )}
-            </div>
-
-            {/* City Field (auto-filled) */}
-            <div className="space-y-2">
-              <label
-                htmlFor="city"
-                className={`block text-xs font-medium uppercase tracking-wider ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-700"
-                }`}
-              >
-                City
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  name="city"
-                  id="city"
-                  placeholder="City will be auto-filled"
-                  className={`w-full pl-4 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                    theme === "dark"
-                      ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                      : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
-                  }`}
-                  value={formik.values.city}
-                  readOnly
-                  disabled
-                />
-              </div>
-            </div>
-
+          {/* Form */}
+          <form onSubmit={formik.handleSubmit} className="space-y-6">
             {/* Name Field */}
             <div className="space-y-2">
               <label
                 htmlFor="name"
-                className={`block text-xs font-medium uppercase tracking-wider ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-700"
-                }`}
-              >
-                Full Name
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Full Name (include initial at the end)
               </label>
               <div className="relative">
                 <User
-                  className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                    theme === "dark" ? "text-gray-500" : "text-gray-400"
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
                   }`}
-                  strokeWidth={1.5}
                 />
                 <input
                   type="text"
-                  name="name"
                   id="name"
-                  placeholder="Enter your full name"
-                  className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                    theme === "dark"
-                      ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                      : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
+                  {...formik.getFieldProps("name")}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
+                    formik.touched.name && formik.errors.name
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
                   }`}
-                  onChange={formik.handleChange}
-                  value={formik.values.name}
-                  onBlur={formik.handleBlur}
-                  disabled={isLoading}
+                  placeholder="e.g. John Doe A"
                 />
               </div>
               {formik.touched.name && formik.errors.name && (
-                <p className="text-xs text-red-500 font-medium mt-1">
-                  {formik.errors.name}
-                </p>
+                <p className="text-sm text-red-500">{formik.errors.name}</p>
               )}
             </div>
 
-            {/* Department Dropdown and UG/PG Type (auto-filled) */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label
-                  htmlFor="dept"
-                  className={`block text-xs font-medium uppercase tracking-wider ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  Department
-                </label>
-                <div className="relative">
-                  <GraduationCap
-                    className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                      theme === "dark" ? "text-gray-500" : "text-gray-400"
-                    }`}
-                    strokeWidth={1.5}
-                  />
-                  <select
-                    name="dept"
-                    id="dept"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 appearance-none focus:outline-none focus:ring-2 text-sm ${
-                      theme === "dark"
-                        ? "bg-gray-800/50 text-white focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20 focus:bg-white"
-                    }`}
-                    onChange={formik.handleChange}
-                    value={formik.values.dept}
-                    onBlur={formik.handleBlur}
-                    disabled={isLoading}
-                  >
-                    <option value="">Select Department</option>
-                    {getDepartmentList().map((dept, idx) => (
-                      <option key={dept + "-" + idx} value={dept}>
-                        {dept}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {formik.touched.dept && formik.errors.dept && (
-                  <p className="text-xs text-red-500 font-medium mt-1">
-                    {formik.errors.dept}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <label
-                  htmlFor="ugpg"
-                  className={`block text-xs font-medium uppercase tracking-wider ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  UG/PG Type
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    name="ugpg"
-                    id="ugpg"
-                    placeholder="UG/PG will be auto-filled"
-                    className={`w-full pl-4 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                      theme === "dark"
-                        ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
-                    }`}
-                    value={formik.values.ugpg}
-                    readOnly
-                    disabled
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Year and Department Row */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label
-                  htmlFor="year"
-                  className={`block text-xs font-medium uppercase tracking-wider ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  Year
-                </label>
-                <div className="relative">
-                  <Calendar
-                    className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                      theme === "dark" ? "text-gray-500" : "text-gray-400"
-                    }`}
-                    strokeWidth={1.5}
-                  />
-                  <select
-                    name="year"
-                    id="year"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 appearance-none focus:outline-none focus:ring-2 text-sm ${
-                      theme === "dark"
-                        ? "bg-gray-800/50 text-white focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20 focus:bg-white"
-                    }`}
-                    onChange={formik.handleChange}
-                    value={formik.values.year}
-                    onBlur={formik.handleBlur}
-                  >
-                    <option value="">Year</option>
-                    {getAvailableYears(formik.values.dept).map((year) => (
-                      <option key={year.value} value={year.value}>
-                        {year.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {formik.touched.year && formik.errors.year && (
-                  <p className="text-xs text-red-500 font-medium mt-1">
-                    {formik.errors.year}
-                  </p>
-                )}
-                {/* Helpful note about year restrictions */}
-                {formik.values.dept && (
-                  <p
-                    className={`text-xs font-medium mt-1 ${
-                      theme === "dark" ? "text-gray-400" : "text-gray-600"
-                    }`}
-                  >
-                    {formik.values.dept === "MBA" ||
-                    formik.values.dept === "MCA" ||
-                    formik.values.dept === "M.E."
-                      ? "MBA/MCA/M.E.: 1st or 2nd year only"
-                      : formik.values.dept === "Ph.D"
-                      ? "Ph.D: 1st to 6th year only"
-                      : "UG Programs: 3rd or 4th year only"}
-                  </p>
-                )}
-              </div>
-            </div>
-            {/* Email Field */}
+            {/* Email */}
             <div className="space-y-2">
               <label
                 htmlFor="email"
-                className={`block text-xs font-medium uppercase tracking-wider ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-700"
-                }`}
-              >
-                Email Address
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Email
               </label>
               <div className="relative">
                 <Mail
-                  className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                    theme === "dark" ? "text-gray-500" : "text-gray-400"
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
                   }`}
-                  strokeWidth={1.5}
                 />
                 <input
                   type="email"
-                  name="email"
                   id="email"
-                  placeholder="your.email@gmail.com"
-                  className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                    theme === "dark"
-                      ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                      : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
+                  {...formik.getFieldProps("email")}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
+                    formik.touched.email && formik.errors.email
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
                   }`}
-                  onChange={formik.handleChange}
-                  value={formik.values.email}
-                  onBlur={formik.handleBlur}
-                  disabled={isLoading}
+                  placeholder="Enter your email"
                 />
               </div>
               {formik.touched.email && formik.errors.email && (
-                <p className="text-xs text-red-500 font-medium mt-1">
-                  {formik.errors.email}
-                </p>
+                <p className="text-sm text-red-500">{formik.errors.email}</p>
               )}
             </div>
 
-            {/* Phone Number and Gender Row */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label
-                  htmlFor="phoneNumber"
-                  className={`block text-xs font-medium uppercase tracking-wider ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
+            {/* Phone Number */}
+            <div className="space-y-2">
+              <label
+                htmlFor="phoneNumber"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Phone Number
+              </label>
+              <div className="relative">
+                <Phone
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
                   }`}
-                >
-                  Phone Number
-                </label>
-                <div className="relative">
-                  <Phone
-                    className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                      theme === "dark" ? "text-gray-500" : "text-gray-400"
-                    }`}
-                    strokeWidth={1.5}
-                  />
-                  <input
-                    type="tel"
-                    name="phoneNumber"
-                    id="phoneNumber"
-                    placeholder="9876543210"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                      theme === "dark"
-                        ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
-                    }`}
-                    onChange={formik.handleChange}
-                    value={formik.values.phoneNumber}
-                    onBlur={formik.handleBlur}
-                    disabled={isLoading}
-                  />
-                </div>
-                {formik.touched.phoneNumber && formik.errors.phoneNumber && (
-                  <p className="text-xs text-red-500 font-medium mt-1">
-                    {formik.errors.phoneNumber}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  htmlFor="gender"
-                  className={`block text-xs font-medium uppercase tracking-wider ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
+                />
+                <input
+                  type="tel"
+                  id="phoneNumber"
+                  {...formik.getFieldProps("phoneNumber")}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
+                    (formik.touched.phoneNumber && formik.errors.phoneNumber) ||
+                    phoneNumberError
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
                   }`}
-                >
-                  Gender
-                </label>
-                <div className="relative">
-                  <Users
-                    className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                      theme === "dark" ? "text-gray-500" : "text-gray-400"
-                    }`}
-                    strokeWidth={1.5}
-                  />
-                  <select
-                    name="gender"
-                    id="gender"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 appearance-none focus:outline-none focus:ring-2 text-sm ${
-                      theme === "dark"
-                        ? "bg-gray-800/50 text-white focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20 focus:bg-white"
-                    }`}
-                    onChange={formik.handleChange}
-                    value={formik.values.gender}
-                    onBlur={formik.handleBlur}
-                  >
-                    <option value="">Gender</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                {formik.touched.gender && formik.errors.gender && (
-                  <p className="text-xs text-red-500 font-medium mt-1">
-                    {formik.errors.gender}
-                  </p>
-                )}
+                  placeholder="Enter 10-digit phone number"
+                />
               </div>
+              {formik.touched.phoneNumber && formik.errors.phoneNumber && (
+                <p className="text-sm text-red-500">
+                  {formik.errors.phoneNumber}
+                </p>
+              )}
+              {phoneNumberError && (
+                <p className="text-sm text-red-500">{phoneNumberError}</p>
+              )}
             </div>
 
             {/* Password Fields */}
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
                 <label
                   htmlFor="password"
-                  className={`block text-xs font-medium uppercase tracking-wider ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
+                  className={`block text-sm font-medium ${
+                    theme === "dark" ? "text-gray-200" : "text-gray-700"
+                  }`}>
                   Password
                 </label>
                 <div className="relative">
                   <Lock
-                    className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                      theme === "dark" ? "text-gray-500" : "text-gray-400"
+                    className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                      theme === "dark" ? "text-gray-400" : "text-gray-500"
                     }`}
-                    strokeWidth={1.5}
                   />
                   <input
-                    type="password"
-                    name="password"
+                    type={formik.values.showPassword ? "text" : "password"}
                     id="password"
-                    placeholder="Create a strong password"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                      theme === "dark"
-                        ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
+                    {...formik.getFieldProps("password")}
+                    className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
+                      formik.touched.password && formik.errors.password
+                        ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                        : theme === "dark"
+                        ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                        : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
                     }`}
-                    onChange={formik.handleChange}
-                    value={formik.values.password}
-                    onBlur={formik.handleBlur}
-                    disabled={isLoading}
+                    placeholder="Enter password"
                   />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      formik.setFieldValue(
+                        "showPassword",
+                        !formik.values.showPassword
+                      )
+                    }
+                    className={`absolute right-3 top-1/2 transform -translate-y-1/2 ${
+                      theme === "dark"
+                        ? "text-gray-400 hover:text-white"
+                        : "text-gray-500 hover:text-gray-700"
+                    }`}>
+                    {formik.values.showPassword ? (
+                      <EyeOff size={20} />
+                    ) : (
+                      <Eye size={20} />
+                    )}
+                  </button>
                 </div>
                 {formik.touched.password && formik.errors.password && (
-                  <p className="text-xs text-red-500 font-medium mt-1">
+                  <p className="text-sm text-red-500">
                     {formik.errors.password}
                   </p>
                 )}
@@ -903,72 +901,484 @@ async function handleSignup(values, transactionId) {
               <div className="space-y-2">
                 <label
                   htmlFor="confirmPassword"
-                  className={`block text-xs font-medium uppercase tracking-wider ${
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
+                  className={`block text-sm font-medium ${
+                    theme === "dark" ? "text-gray-200" : "text-gray-700"
+                  }`}>
                   Confirm Password
                 </label>
                 <div className="relative">
                   <Lock
-                    className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                      theme === "dark" ? "text-gray-500" : "text-gray-400"
+                    className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                      theme === "dark" ? "text-gray-400" : "text-gray-500"
                     }`}
-                    strokeWidth={1.5}
                   />
                   <input
-                    type="password"
-                    name="confirmPassword"
+                    type={
+                      formik.values.showConfirmPassword ? "text" : "password"
+                    }
                     id="confirmPassword"
-                    placeholder="Confirm your password"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
-                      theme === "dark"
-                        ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
+                    {...formik.getFieldProps("confirmPassword")}
+                    className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
+                      formik.touched.confirmPassword &&
+                      formik.errors.confirmPassword
+                        ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                        : theme === "dark"
+                        ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                        : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
                     }`}
-                    onChange={formik.handleChange}
-                    value={formik.values.confirmPassword}
-                    onBlur={formik.handleBlur}
-                    disabled={isLoading}
+                    placeholder="Confirm password"
                   />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      formik.setFieldValue(
+                        "showConfirmPassword",
+                        !formik.values.showConfirmPassword
+                      )
+                    }
+                    className={`absolute right-3 top-1/2 transform -translate-y-1/2 ${
+                      theme === "dark"
+                        ? "text-gray-400 hover:text-white"
+                        : "text-gray-500 hover:text-gray-700"
+                    }`}>
+                    {formik.values.showConfirmPassword ? (
+                      <EyeOff size={20} />
+                    ) : (
+                      <Eye size={20} />
+                    )}
+                  </button>
                 </div>
                 {formik.touched.confirmPassword &&
                   formik.errors.confirmPassword && (
-                    <p className="text-xs text-red-500 font-medium mt-1">
+                    <p className="text-sm text-red-500">
                       {formik.errors.confirmPassword}
                     </p>
                   )}
               </div>
             </div>
 
+            {/* College with Autocomplete */}
+            <div className="space-y-2">
+              <label
+                htmlFor="collegeName"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                College Name
+              </label>
+              <div className="relative">
+                <MapPin
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <input
+                  type="text"
+                  id="collegeName"
+                  value={formik.values.collegeName}
+                  onChange={(e) => handleCollegeSearch(e.target.value)}
+                  onFocus={() => {
+                    if (
+                      colleges.length > 0 &&
+                      formik.values.collegeName.trim() !== ""
+                    ) {
+                      const searchTerm = formik.values.collegeName;
+                      const filtered = colleges.filter((college) =>
+                        college.toLowerCase().includes(searchTerm.toLowerCase())
+                      );
+                      setFilteredColleges(filtered);
+                      setShowCollegeDropdown(true);
+                    } else if (colleges.length > 0) {
+                      setFilteredColleges(colleges);
+                      setShowCollegeDropdown(true);
+                    }
+                  }}
+                  onBlur={() => {
+                    // Delay hiding dropdown to allow click events
+                    setTimeout(() => setShowCollegeDropdown(false), 200);
+                  }}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
+                    formik.touched.collegeName && formik.errors.collegeName
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}
+                  placeholder="Search for your college..."
+                  autoComplete="off"
+                />
+
+                {/* College Dropdown */}
+                {showCollegeDropdown && filteredColleges.length > 0 && (
+                  <div
+                    className={`absolute z-10 w-full mt-1 max-h-60 overflow-auto rounded-xl border shadow-lg ${
+                      theme === "dark"
+                        ? "bg-gray-800 border-gray-700"
+                        : "bg-white border-gray-200"
+                    }`}>
+                    {filteredColleges.slice(0, 10).map((college, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => handleCollegeSelect(college)}
+                        className={`w-full px-4 py-3 text-left hover:bg-opacity-80 transition-colors ${
+                          theme === "dark"
+                            ? "hover:bg-gray-700 text-white"
+                            : "hover:bg-gray-50 text-gray-900"
+                        }`}>
+                        {college}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {formik.touched.collegeName && formik.errors.collegeName && (
+                <p className="text-sm text-red-500">
+                  {formik.errors.collegeName}
+                </p>
+              )}
+            </div>
+
+            {/* City (Auto-filled) */}
+            <div className="space-y-2">
+              <label
+                htmlFor="city"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                City
+              </label>
+              <div className="relative">
+                <MapPin
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <input
+                  type="text"
+                  id="city"
+                  {...formik.getFieldProps("city")}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 ${
+                    formik.touched.city && formik.errors.city
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}
+                  placeholder="City (auto-filled)"
+                  readOnly
+                />
+              </div>
+              {formik.touched.city && formik.errors.city && (
+                <p className="text-sm text-red-500">{formik.errors.city}</p>
+              )}
+            </div>
+
+            {/* Education Level */}
+            <div className="space-y-2">
+              <label
+                htmlFor="level"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Education Level
+              </label>
+              <div className="relative">
+                <GraduationCap
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <select
+                  id="level"
+                  value={selectedLevel}
+                  onChange={(e) => handleLevelChange(e.target.value)}
+                  className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 appearance-none ${
+                    formik.touched.level && formik.errors.level
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}>
+                  <option value="">Select education level</option>
+                  <option value="UG">Undergraduate (UG)</option>
+                  <option value="PG">Postgraduate (PG)</option>
+                </select>
+                <ChevronDown
+                  className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+              </div>
+              {formik.touched.level && formik.errors.level && (
+                <p className="text-sm text-red-500">{formik.errors.level}</p>
+              )}
+            </div>
+
+            {/* Degree */}
+            <div className="space-y-2">
+              <label
+                htmlFor="degree"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Degree
+              </label>
+              <div className="relative">
+                <GraduationCap
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <select
+                  id="degree"
+                  value={selectedDegree}
+                  onChange={(e) => handleDegreeChange(e.target.value)}
+                  disabled={!selectedLevel}
+                  className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 appearance-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                    formik.touched.degree && formik.errors.degree
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}>
+                  <option value="">
+                    {selectedLevel
+                      ? "Select degree"
+                      : "Select education level first"}
+                  </option>
+                  {availableDegrees.map((degree) => (
+                    <option key={degree} value={degree}>
+                      {degree} -{" "}
+                      {selectedLevel &&
+                        educationData[selectedLevel]?.degrees[degree]?.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+              </div>
+              {formik.touched.degree && formik.errors.degree && (
+                <p className="text-sm text-red-500">{formik.errors.degree}</p>
+              )}
+            </div>
+
+            {/* Department */}
+            <div className="space-y-2">
+              <label
+                htmlFor="department"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Department/Specialization
+              </label>
+              <div className="relative">
+                <GraduationCap
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <select
+                  id="department"
+                  value={selectedDepartment}
+                  onChange={(e) => handleDepartmentChange(e.target.value)}
+                  disabled={!selectedDegree}
+                  className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 appearance-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                    formik.touched.department && formik.errors.department
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}>
+                  <option value="">
+                    {selectedDegree
+                      ? "Select department"
+                      : "Select degree first"}
+                  </option>
+                  {availableDepartments.map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+              </div>
+              {formik.touched.department && formik.errors.department && (
+                <p className="text-sm text-red-500">
+                  {formik.errors.department}
+                </p>
+              )}
+            </div>
+
+            {/* Year */}
+            <div className="space-y-2">
+              <label
+                htmlFor="year"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Academic Year
+              </label>
+              <div className="relative">
+                <Calendar
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <select
+                  id="year"
+                  {...formik.getFieldProps("year")}
+                  disabled={!selectedDegree}
+                  className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 appearance-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                    formik.touched.year && formik.errors.year
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}>
+                  <option value="">
+                    {selectedDegree ? "Select year" : "Select degree first"}
+                  </option>
+                  {availableYears.map((year) => (
+                    <option key={year} value={year}>
+                      Year {year}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+              </div>
+              {formik.touched.year && formik.errors.year && (
+                <p className="text-sm text-red-500">{formik.errors.year}</p>
+              )}
+            </div>
+
+            {/* Department */}
+            <div className="space-y-2">
+              <label
+                htmlFor="department"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Department
+              </label>
+              <div className="relative">
+                <Users
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <select
+                  id="department"
+                  {...formik.getFieldProps("department")}
+                  disabled={!formik.values.degree}
+                  className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 appearance-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                    formik.touched.department && formik.errors.department
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}>
+                  <option value="">
+                    {selectedDegree
+                      ? "Select department"
+                      : "Select degree first"}
+                  </option>
+                  {availableDepartments.map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+              </div>
+              {formik.touched.department && formik.errors.department && (
+                <p className="text-sm text-red-500">
+                  {formik.errors.department}
+                </p>
+              )}
+            </div>
+
+            {/* Gender */}
+            <div className="space-y-2">
+              <label
+                htmlFor="gender"
+                className={`block text-sm font-medium ${
+                  theme === "dark" ? "text-gray-200" : "text-gray-700"
+                }`}>
+                Gender
+              </label>
+              <div className="relative">
+                <Users
+                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+                <select
+                  id="gender"
+                  {...formik.getFieldProps("gender")}
+                  className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 appearance-none ${
+                    formik.touched.gender && formik.errors.gender
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : theme === "dark"
+                      ? "bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500/20"
+                      : "bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}>
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+                <ChevronDown
+                  className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none ${
+                    theme === "dark" ? "text-gray-400" : "text-gray-500"
+                  }`}
+                />
+              </div>
+              {formik.touched.gender && formik.errors.gender && (
+                <p className="text-sm text-red-500">{formik.errors.gender}</p>
+              )}
+            </div>
+
             {/* Submit Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full py-4 px-6 rounded-xl font-medium text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+              className={`w-full py-3 px-4 rounded-xl font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                 theme === "dark"
-                  ? "bg-white text-black hover:bg-gray-100 focus:ring-white focus:ring-offset-gray-900 disabled:bg-gray-700 disabled:text-gray-400"
-                  : "bg-gray-900 text-white hover:bg-gray-800 focus:ring-gray-900 focus:ring-offset-white disabled:bg-gray-400 disabled:text-gray-200"
-              }`}
-            >
-              {isLoading ? "Creating Account..." : "Create Account"}
+                  ? "bg-white text-black hover:bg-gray-100 focus:ring-white focus:ring-offset-gray-900"
+                  : "bg-gray-900 text-white hover:bg-gray-800 focus:ring-gray-900 focus:ring-offset-white"
+              }`}>
+              {isLoading ? "Creating account..." : "Create Account"}
             </button>
           </form>
 
-          {/* Sign In Link */}
-          <div className="text-center pt-4">
+          {/* Sign in link */}
+          <div className="text-center">
             <p
               className={`text-sm ${
                 theme === "dark" ? "text-gray-400" : "text-gray-600"
-              }`}
-            >
+              }`}>
               Already have an account?{" "}
               <Link
                 to="/auth/signin"
                 className={`font-medium hover:underline transition-colors ${
                   theme === "dark" ? "text-white" : "text-gray-900"
-                }`}
-              >
+                }`}>
                 Sign in
               </Link>
             </p>
