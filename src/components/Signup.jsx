@@ -1263,56 +1263,6 @@ export default function Signup() {
               )}
             </div>
 
-            {/* Department */}
-            <div className="space-y-2">
-              <label
-                htmlFor="department"
-                className={`block text-sm font-medium ${
-                  theme === "dark" ? "text-gray-200" : "text-gray-700"
-                }`}>
-                Department
-              </label>
-              <div className="relative">
-                <Users
-                  className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 ${
-                    theme === "dark" ? "text-gray-400" : "text-gray-500"
-                  }`}
-                />
-                <select
-                  id="department"
-                  {...formik.getFieldProps("department")}
-                  disabled={!formik.values.degree}
-                  className={`w-full pl-10 pr-10 py-3 rounded-xl border transition-all focus:outline-none focus:ring-2 appearance-none disabled:opacity-50 disabled:cursor-not-allowed ${
-                    formik.touched.department && formik.errors.department
-                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                      : theme === "dark"
-                      ? "bg-gray-800/50 border-gray-700 text-white focus:border-blue-500 focus:ring-blue-500/20"
-                      : "bg-white border-gray-300 text-gray-900 focus:border-blue-500 focus:ring-blue-500/20"
-                  }`}>
-                  <option value="">
-                    {selectedDegree
-                      ? "Select department"
-                      : "Select degree first"}
-                  </option>
-                  {availableDepartments.map((department) => (
-                    <option key={department} value={department}>
-                      {department}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className={`absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 pointer-events-none ${
-                    theme === "dark" ? "text-gray-400" : "text-gray-500"
-                  }`}
-                />
-              </div>
-              {formik.touched.department && formik.errors.department && (
-                <p className="text-sm text-red-500">
-                  {formik.errors.department}
-                </p>
-              )}
-            </div>
-
             {/* Gender */}
             <div className="space-y-2">
               <label
