@@ -3,7 +3,6 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import {
   Search,
-  Phone,
   GraduationCap,
   User,
   ArrowLeft,
@@ -46,6 +45,15 @@ export default function CoordinatorsPage() {
         const res = await apiService.get("/api/v1/coordinators");
         if (mounted && res?.success) {
           const participants = res.coordinators || [];
+          console.log('API Response - Participants count:', participants.length);
+          if (participants.length > 0) {
+            console.log('Sample participant fields:', {
+              name: participants[0].name,
+              degree: participants[0].degree,
+              department: participants[0].department,
+              year: participants[0].year
+            });
+          }
           setCoordinators(participants);
           
           // If no participants found, show a helpful message
@@ -72,8 +80,10 @@ export default function CoordinatorsPage() {
     return coordinators.filter((c) =>
       (c.name || "").toLowerCase().includes(s) ||
       (c.college || "").toLowerCase().includes(s) ||
-      (c.mobile || "").toLowerCase().includes(s) ||
-      (c.event || "").toLowerCase().includes(s)
+      (c.event || "").toLowerCase().includes(s) ||
+      (c.degree || "").toLowerCase().includes(s) ||
+      (c.department || "").toLowerCase().includes(s) ||
+      (c.year || "").toLowerCase().includes(s)
     );
   }, [q, coordinators]);
 
@@ -168,7 +178,7 @@ export default function CoordinatorsPage() {
               aria-label="Search coordinators"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search by name, mobile, or event..."
+              placeholder="Search by name, event, degree, department, or year..."
               className={`w-full pl-12 pr-4 py-3 rounded-xl border-0 transition-all focus:outline-none focus:ring-2 text-sm ${
                 theme === "dark"
                   ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
@@ -241,18 +251,11 @@ export default function CoordinatorsPage() {
                               Event: {c.event}
                             </div>
                           )}
+                          <div className={`text-xs mt-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+                            <div>{c.degree || 'Not specified'} • {c.department || 'Not specified'}</div>
+                            <div>Year {c.year || 'Not specified'}</div>
+                          </div>
                         </div>
-                        <a
-                          href={`tel:${c.mobile}`}
-                          className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                            theme === "dark"
-                              ? "bg-blue-900/30 text-blue-200 hover:bg-blue-900/40"
-                              : "bg-blue-50 text-blue-700 hover:bg-blue-100"
-                          }`}
-                        >
-                          <Phone size={16} />
-                          {formatPhone(c.mobile)}
-                        </a>
                       </div>
                     </li>
                   ))}
@@ -267,10 +270,11 @@ export default function CoordinatorsPage() {
                         : "bg-gray-100 border-gray-200 text-gray-700"
                     }`}
                   >
-                    <div className="col-span-4">Name</div>
-                    <div className="col-span-3">College</div>
-                    <div className="col-span-3">Event</div>
-                    <div className="col-span-2">Contact</div>
+                    <div className="col-span-3">Name</div>
+                    <div className="col-span-2">Event</div>
+                    <div className="col-span-2">Degree</div>
+                    <div className="col-span-3">Department</div>
+                    <div className="col-span-2">Year</div>
                   </div>
 
                   <ul className="divide-y divide-gray-200/40 dark:divide-gray-700/50">
@@ -283,37 +287,31 @@ export default function CoordinatorsPage() {
                             : "hover:bg-gray-50"
                         }`}
                       >
-                        <div className="md:col-span-4 flex items-center gap-3">
+                        <div className="md:col-span-3 flex items-center gap-3">
                           <Avatar name={c.name} theme={theme} />
                           <div>
                             <div className={`font-medium ${mainText}`}>{c.name}</div>
                             <div className={`md:hidden text-sm ${subText}`}>{c.college}</div>
-                            {c.event && (
-                              <div className={`md:hidden text-xs ${subText}`}>Event: {c.event}</div>
-                            )}
+                            <div className={`md:hidden text-xs ${subText}`}>
+                              {c.degree || 'Not specified'} • {c.department || 'Not specified'} • Year {c.year || 'Not specified'}
+                            </div>
                           </div>
                         </div>
 
-                        <div className={`hidden md:block md:col-span-3 text-sm ${subText}`}>
-                          {c.college}
-                        </div>
-
-                        <div className={`hidden md:block md:col-span-3 text-sm ${subText}`}>
+                        <div className={`hidden md:block md:col-span-2 text-sm ${subText}`}>
                           {c.event || 'N/A'}
                         </div>
 
-                        <div className="md:col-span-2 md:justify-self-end">
-                          <a
-                            href={`tel:${c.mobile}`}
-                            className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                              theme === "dark"
-                                ? "bg-blue-900/30 text-blue-200 hover:bg-blue-900/40"
-                                : "bg-blue-50 text-blue-700 hover:bg-blue-100"
-                            }`}
-                          >
-                            <Phone size={16} />
-                            {formatPhone(c.mobile)}
-                          </a>
+                        <div className={`hidden md:block md:col-span-2 text-sm ${subText}`}>
+                          {c.degree || 'Not specified'}
+                        </div>
+
+                        <div className={`hidden md:block md:col-span-3 text-sm ${subText}`}>
+                          {c.department || 'Not specified'}
+                        </div>
+
+                        <div className={`hidden md:block md:col-span-2 text-sm ${subText}`}>
+                          Year {c.year || 'Not specified'}
                         </div>
                       </li>
                     ))}
@@ -357,10 +355,4 @@ function Avatar({ name = "", theme }) {
   );
 }
 
-function formatPhone(p) {
-  const digits = String(p || "").replace(/\D/g, "");
-  // Simple readable chunking: 5-5 for Indian mobiles (adjust if needed)
-  return digits.length === 10
-    ? `${digits.slice(0, 5)} ${digits.slice(5)}`
-    : p;
-}
+
