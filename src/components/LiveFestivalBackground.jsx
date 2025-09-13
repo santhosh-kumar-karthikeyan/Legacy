@@ -447,7 +447,7 @@ export default function LiveFestivalBackground({
         aria-hidden="true"
       >
         {/* Parallax groups (light motion via CSS keyframes) */}
-        <g className="animate-[float1_12s_ease-in-out_infinite] opacity-80">
+         <g className="animate-[float1_12s_ease-in-out_infinite] opacity-80">
           {/* Left bunting */}
           <path
             d="M -5 12 Q 20 0, 45 10"
@@ -498,26 +498,6 @@ export default function LiveFestivalBackground({
             );
           })}
         </g>
-
-        {/* Sparkles */}
-        {Array.from({ length: 18 }).map((_, i) => {
-          const sx = Math.random() * 100;
-          const sy = Math.random() * 55 + 5;
-          return (
-            <g
-              key={"spark-" + i}
-              className="animate-[twinkle_2.4s_ease-in-out_infinite]"
-              style={{ animationDelay: `${(i * 150) % 1200}ms` }}
-            >
-              <circle cx={sx} cy={sy} r="0.6" fill={theme === "dark" ? "#fff" : "#000"} />
-              <path
-                d={`M ${sx - 1} ${sy} H ${sx + 1} M ${sx} ${sy - 1} V ${sx} ${sy + 1}`}
-                stroke={theme === "dark" ? "#ffffffaa" : "#00000088"}
-                strokeWidth="0.2"
-              />
-            </g>
-          );
-        })}
       </svg>
 
       {/* Tiny CSS for subtle motion */}

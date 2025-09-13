@@ -16,7 +16,7 @@ import {
   Phone,
 } from "lucide-react";
 import LiveFestivalBackground from "./LiveFestivalBackground";
-import collegeLogo from "../assets/images.jpeg";
+import collegeLogo from "../assets/images.png";
 
 export default function Login() {
   // Scroll to top and hide overflow on mount
@@ -50,21 +50,36 @@ export default function Login() {
 
     return (
       <div className="relative hidden md:flex flex-col justify-between p-7 lg:p-9 xl:p-10 overflow-hidden">
-        {/* Dusk gradient background (less yellow, more elegant) */}
+        {/* Professional deep gradient background - enthusiastic yet sophisticated */}
         <div
           className={`absolute inset-0 -z-20 ${
             light
-              ? "bg-gradient-to-br from-amber-200 via-rose-200 to-indigo-200"
-              : "bg-gradient-to-br from-amber-400/80 via-rose-500/75 to-indigo-600/80"
+              ? "bg-gradient-to-br from-slate-700 via-indigo-800 to-purple-900"
+              : "bg-gradient-to-br from-slate-800 via-indigo-900 to-purple-950"
           }`}
         />
 
-        {/* Subtle vignette to keep focus on content */}
+        {/* Rich animated gradient overlay for dynamic depth */}
+        <div
+          className="absolute inset-0 -z-19 opacity-60"
+          style={{
+            background: `linear-gradient(45deg, 
+              rgba(30, 41, 59, 0.4) 0%, 
+              rgba(67, 56, 202, 0.3) 25%, 
+              rgba(139, 69, 19, 0.2) 50%, 
+              rgba(124, 58, 237, 0.3) 75%, 
+              rgba(15, 23, 42, 0.4) 100%)`,
+            backgroundSize: '400% 400%',
+            animation: 'gradientShift 8s ease infinite'
+          }}
+        />
+
+        {/* Professional vignette with enhanced contrast */}
         <div
           className="absolute inset-0 -z-10 pointer-events-none"
           style={{
             background:
-              "radial-gradient(1200px 600px at 20% 30%, rgba(255,255,255,0.12), transparent 60%), radial-gradient(900px 600px at 80% 120%, rgba(0,0,0,0.25), transparent 60%)",
+              "radial-gradient(1200px 600px at 20% 30%, rgba(255,255,255,0.08), transparent 60%), radial-gradient(900px 600px at 80% 120%, rgba(0,0,0,0.5), transparent 60%)",
           }}
         />
 
@@ -92,34 +107,35 @@ export default function Login() {
         </svg>
 
         {/* Header: logo + college name (big) */}
-        <div className="flex items-center gap-4">
-          <div className="shrink-0 w-14 h-14 rounded-2xl bg-white/95 grid place-items-center shadow-lg">
+        <div className="flex items-start gap-4">
+          <div className="shrink-0 w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm grid place-items-center border border-white/30 shadow-xl">
             <img
               src={collegeLogo}
               alt="College logo"
-              className="w-10 h-10 object-contain"
+              className="w-12 h-12 object-contain drop-shadow-lg"
               onError={(e) => (e.currentTarget.style.display = "none")}
             />
           </div>
           <div className="leading-snug text-white">
-            <div className="text-[11px] sm:text-[12px] font-semibold tracking-[.16em] uppercase opacity-95">
+            <div className="text-[11px] sm:text-[12px] font-bold tracking-[.16em] uppercase opacity-95 text-yellow-200">
               MEPCO SCHLENK ENGINEERING COLLEGE
             </div>
-            <div className="text-[11px] opacity-90">
+            <div className="text-[11px] opacity-90 text-blue-100">
               Sivakasi • (An Autonomous Institution, affiliated to Anna
               University, Chennai)
             </div>
             {/* BIG title */}
-            <div className="mt-1 font-black text-3xl sm:text-4xl lg:text-5xl drop-shadow-[0_1px_12px_rgba(0,0,0,0.25)]">
+            <div className="mt-2 font-black text-3xl sm:text-4xl lg:text-5xl bg-gradient-to-r from-yellow-200 via-orange-200 to-red-200 bg-clip-text text-transparent drop-shadow-[0_2px_15px_rgba(0,0,0,0.3)]">
               Legacy ’25
             </div>
           </div>
         </div>
 
-        {/* Info list (glass card so content > bg) */}
+        {/* Enhanced info list with glass morphism */}
         <div
-          className="mt-6 rounded-2xl border px-4 py-3 text-white/95 backdrop-blur-sm
-                      bg-white/10 border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+          className="mt-6 rounded-2xl border px-5 py-4 text-white backdrop-blur-md
+                      bg-gradient-to-br from-white/15 to-white/5 border-white/40 
+                      shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_30px_rgba(0,0,0,0.2)]"
         >
           <div className="flex items-center gap-2 text-[13px]">
             <CalendarDays className="w-4 h-4" />
@@ -228,8 +244,8 @@ export default function Login() {
 
       const colors =
         theme === "dark"
-          ? ["rgba(255,255,255,0.12)", "rgba(255,255,255,0.06)"]
-          : ["rgba(255,255,255,0.24)", "rgba(255,255,255,0.10)"];
+          ? ["rgba(255,255,255,0.08)", "rgba(139,69,19,0.15)"]
+          : ["rgba(255,255,255,0.15)", "rgba(139,69,19,0.08)"];
 
       const resize = () => {
         w = cvs.clientWidth;
@@ -320,17 +336,19 @@ export default function Login() {
           className={`grid md:grid-cols-2 overflow-hidden rounded-3xl border backdrop-blur-xl transition-all duration-300
           ${
             theme === "dark"
-              ? "bg-gray-900/80 border-gray-800/60 shadow-2xl shadow-black/40"
-              : "bg-white/90 border-gray-200/60 shadow-2xl shadow-gray-900/10"
+              ? "bg-slate-900/85 border-slate-700/60 shadow-2xl shadow-black/50"
+              : "bg-white/95 border-slate-300/60 shadow-2xl shadow-slate-900/15"
           }`}
         >
           {/* LEFT brand panel */}
           <BrandPane theme={theme} />
 
-          {/* RIGHT form panel (your existing code unchanged) */}
+          {/* Enhanced form panel with glass morphism */}
           <div
-            className={`p-8 lg:p-10 xl:p-12 space-y-8 ${
-              theme === "dark" ? "bg-gray-950/20" : "bg-white/60"
+            className={`p-8 lg:p-10 xl:p-12 space-y-8 backdrop-blur-xl ${
+              theme === "dark" 
+                ? "bg-gradient-to-br from-slate-900/95 to-slate-950/90 border-l border-slate-700/50" 
+                : "bg-gradient-to-br from-white/98 to-slate-50/95 border-l border-slate-300/50"
             }`}
           >
             <div className="text-right space-y-1">
@@ -391,10 +409,10 @@ export default function Login() {
                     name="email"
                     id="email"
                     placeholder="your.email@gmail.com"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
+                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-300 focus:outline-none focus:ring-2 text-sm hover:scale-[1.01] ${
                       theme === "dark"
-                        ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
+                        ? "bg-slate-800/70 text-white placeholder-slate-400 focus:ring-indigo-500 focus:bg-slate-800/90 border border-slate-700/60"
+                        : "bg-slate-100/90 text-slate-900 placeholder-slate-500 focus:ring-indigo-600 focus:bg-white border border-slate-300/70"
                     }`}
                     onChange={formik.handleChange}
                     value={formik.values.email}
@@ -431,10 +449,10 @@ export default function Login() {
                     name="password"
                     id="password"
                     placeholder="Enter your password"
-                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-200 focus:outline-none focus:ring-2 text-sm ${
+                    className={`w-full pl-12 pr-4 py-4 rounded-xl border-0 transition-all duration-300 focus:outline-none focus:ring-2 text-sm hover:scale-[1.01] ${
                       theme === "dark"
-                        ? "bg-gray-800/50 text-white placeholder-gray-500 focus:ring-gray-600 focus:bg-gray-800"
-                        : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20 focus:bg-white"
+                        ? "bg-slate-800/70 text-white placeholder-slate-400 focus:ring-indigo-500 focus:bg-slate-800/90 border border-slate-700/60"
+                        : "bg-slate-100/90 text-slate-900 placeholder-slate-500 focus:ring-indigo-600 focus:bg-white border border-slate-300/70"
                     }`}
                     onChange={formik.handleChange}
                     value={formik.values.password}
@@ -464,14 +482,14 @@ export default function Login() {
                 </button>
               </div>
 
-              {/* Submit */}
+              {/* Enhanced Submit Button */}
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`w-full py-4 px-6 rounded-xl font-medium text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                className={`w-full py-4 px-6 rounded-xl font-medium text-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 transform hover:scale-[1.02] ${
                   theme === "dark"
-                    ? "bg-white text-black hover:bg-gray-100 focus:ring-white focus:ring-offset-gray-900 disabled:bg-gray-700 disabled:text-gray-400"
-                    : "bg-gray-900 text-white hover:bg-gray-800 focus:ring-gray-900 focus:ring-offset-white disabled:bg-gray-400 disabled:text-gray-200"
+                    ? "bg-gradient-to-r from-indigo-700 to-purple-800 text-white hover:from-indigo-600 hover:to-purple-700 focus:ring-indigo-500 focus:ring-offset-slate-900 disabled:bg-slate-700 disabled:text-slate-400 shadow-[0_10px_30px_rgba(67,56,202,0.4)]"
+                    : "bg-gradient-to-r from-slate-800 to-slate-900 text-white hover:from-slate-700 hover:to-slate-800 focus:ring-slate-700 focus:ring-offset-white disabled:bg-slate-400 disabled:text-slate-200 shadow-[0_10px_30px_rgba(30,41,59,0.3)]"
                 }`}
               >
                 {isLoading ? "Signing in..." : "Sign In"}
@@ -500,11 +518,12 @@ export default function Login() {
         </div>
       </div>
 
-      {/* keyframes needed by BrandPane's SVG */}
+      {/* Enhanced keyframes for animations */}
       <style>{`
       @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
       @keyframes float2{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
       @keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}
+      @keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
     `}</style>
     </main>
   );
