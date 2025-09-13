@@ -702,7 +702,23 @@ export default function EventDetail() {
                     All spots have been taken
                   </p>
                 </div>
+              ) : user ? (
+                // Signed-in users: Show register button
+                <div className="text-center">
+                  <button
+                    onClick={() => navigate('/event-registration')}
+                    className={`inline-flex items-center px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
+                      theme === "dark"
+                        ? "bg-blue-600 hover:bg-blue-700 text-white"
+                        : "bg-blue-600 hover:bg-blue-700 text-white"
+                    }`}
+                  >
+                    <UserPlus className="w-5 h-5 mr-2" />
+                    Register for this Event
+                  </button>
+                </div>
               ) : (
+                // Non-signed-in users: Show amber message
                 <div
                   className={`p-4 rounded-xl border text-center ${
                     theme === "dark"
