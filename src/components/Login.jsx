@@ -108,7 +108,7 @@ export default function Login() {
 
         {/* Header: logo + college name (big) */}
         <div className="flex items-start gap-4">
-          <div className="shrink-0 w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm grid place-items-center border border-white/30 shadow-xl">
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-transparent grid place-items-center shadow-lg">
             <img
               src={collegeLogo}
               alt="College logo"
@@ -125,7 +125,8 @@ export default function Login() {
               University, Chennai)
             </div>
             {/* BIG title */}
-            <div className="mt-2 font-black text-3xl sm:text-4xl lg:text-5xl bg-gradient-to-r from-yellow-200 via-orange-200 to-red-200 bg-clip-text text-transparent drop-shadow-[0_2px_15px_rgba(0,0,0,0.3)]">
+            <div className="mt-2 font-black text-3xl sm:text-4xl lg:text-5xl bg-gradient-to-r from-yellow-200 via-orange-200 to-red-200 bg-clip-text text-transparent drop-shadow-[0_2px_15px_rgba(0,0,0,0.3)]"
+     style={{ lineHeight: 1.2, paddingBottom: "0.3em" }}>
               Legacy ’25
             </div>
           </div>
