@@ -41,26 +41,24 @@ export default function CoordinatorsPage() {
       try {
         setLoading(true);
         setError(null);
+        
+        // Try to fetch participants from the same college
         const res = await apiService.get("/api/v1/coordinators");
         if (mounted && res?.success) {
-          setCoordinators(res.coordinators || []);
+          const participants = res.coordinators || [];
+          setCoordinators(participants);
+          
+          // If no participants found, show a helpful message
+          if (participants.length === 0) {
+            setError(`No participants found from your college (${res.collegeName || 'your college'}). Check back later as more people register!`);
+          }
         } else if (mounted) {
-          setError(res?.message || "Failed to fetch coordinators");
-          // demo fallback
-          setCoordinators([
-            { _id: "1", name: "Arun Kumar", college: "Mepco Schlenk Engg College", mobile: "9876543210" },
-            { _id: "2", name: "Divya Sharma", college: "PSG College of Technology", mobile: "9876501234" },
-            { _id: "3", name: "Rahul Iyer", college: "Thiagarajar College of Engineering", mobile: "9000011122" },
-          ]);
+          setError(res?.message || "Failed to fetch participants from your college");
         }
-      } catch {
+      } catch (error) {
         if (!mounted) return;
-        setError("Failed to fetch coordinators");
-        setCoordinators([
-          { _id: "1", name: "Arun Kumar", college: "Mepco Schlenk Engg College", mobile: "9876543210" },
-          { _id: "2", name: "Divya Sharma", college: "PSG College of Technology", mobile: "9876501234" },
-          { _id: "3", name: "Rahul Iyer", college: "Thiagarajar College of Engineering", mobile: "9000011122" },
-        ]);
+        console.error("Error fetching coordinators:", error);
+        setError("Failed to fetch participants from your college. Please make sure you're logged in and try again.");
       } finally {
         mounted && setLoading(false);
       }
@@ -74,7 +72,8 @@ export default function CoordinatorsPage() {
     return coordinators.filter((c) =>
       (c.name || "").toLowerCase().includes(s) ||
       (c.college || "").toLowerCase().includes(s) ||
-      (c.mobile || "").toLowerCase().includes(s)
+      (c.mobile || "").toLowerCase().includes(s) ||
+      (c.event || "").toLowerCase().includes(s)
     );
   }, [q, coordinators]);
 
@@ -103,7 +102,7 @@ export default function CoordinatorsPage() {
           </button>
 
           <div className="flex items-center gap-3">
-            <h1 className={`text-2xl font-bold ${mainText}`}>College Coordinators</h1>
+            <h1 className={`text-2xl font-bold ${mainText}`}>College Participants</h1>
             <span
               className={`text-xs px-2.5 py-1 rounded-full border ${
                 theme === "dark"
@@ -169,7 +168,7 @@ export default function CoordinatorsPage() {
               aria-label="Search coordinators"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search by name, college, or mobile..."
+              placeholder="Search by name, mobile, or event..."
               className={`w-full pl-12 pr-4 py-3 rounded-xl border-0 transition-all focus:outline-none focus:ring-2 text-sm ${
                 theme === "dark"
                   ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
@@ -216,7 +215,7 @@ export default function CoordinatorsPage() {
               )}
 
               {filtered.length === 0 ? (
-                <p className={`text-center ${subText}`}>No coordinators match your search.</p>
+                <p className={`text-center ${subText}`}>No participants match your search.</p>
               ) : view === "grid" ? (
                 // ---------- GRID VIEW ----------
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -237,6 +236,11 @@ export default function CoordinatorsPage() {
                             <GraduationCap size={16} />
                             <span>{c.college}</span>
                           </div>
+                          {c.event && (
+                            <div className={`text-xs mt-1 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+                              Event: {c.event}
+                            </div>
+                          )}
                         </div>
                         <a
                           href={`tel:${c.mobile}`}
@@ -263,9 +267,10 @@ export default function CoordinatorsPage() {
                         : "bg-gray-100 border-gray-200 text-gray-700"
                     }`}
                   >
-                    <div className="col-span-5">Name & College</div>
-                    <div className="col-span-4">College</div>
-                    <div className="col-span-3 text-right md:text-left md:col-span-3">Contact</div>
+                    <div className="col-span-4">Name</div>
+                    <div className="col-span-3">College</div>
+                    <div className="col-span-3">Event</div>
+                    <div className="col-span-2">Contact</div>
                   </div>
 
                   <ul className="divide-y divide-gray-200/40 dark:divide-gray-700/50">
@@ -278,19 +283,26 @@ export default function CoordinatorsPage() {
                             : "hover:bg-gray-50"
                         }`}
                       >
-                        <div className="md:col-span-5 flex items-center gap-3">
+                        <div className="md:col-span-4 flex items-center gap-3">
                           <Avatar name={c.name} theme={theme} />
                           <div>
                             <div className={`font-medium ${mainText}`}>{c.name}</div>
                             <div className={`md:hidden text-sm ${subText}`}>{c.college}</div>
+                            {c.event && (
+                              <div className={`md:hidden text-xs ${subText}`}>Event: {c.event}</div>
+                            )}
                           </div>
                         </div>
 
-                        <div className={`hidden md:block md:col-span-4 text-sm ${subText}`}>
+                        <div className={`hidden md:block md:col-span-3 text-sm ${subText}`}>
                           {c.college}
                         </div>
 
-                        <div className="md:col-span-3 md:justify-self-end">
+                        <div className={`hidden md:block md:col-span-3 text-sm ${subText}`}>
+                          {c.event || 'N/A'}
+                        </div>
+
+                        <div className="md:col-span-2 md:justify-self-end">
                           <a
                             href={`tel:${c.mobile}`}
                             className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${
@@ -314,7 +326,7 @@ export default function CoordinatorsPage() {
 
         {/* Footnote / UX hint */}
         <p className={`mt-4 text-xs text-center ${subText}`}>
-          Tip: Use the view toggle to switch between card grid and compact list.
+          Showing participants from your college. Use the view toggle to switch between card grid and compact list.
         </p>
       </div>
     </main>
