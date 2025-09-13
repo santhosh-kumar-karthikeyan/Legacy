@@ -21,6 +21,9 @@ export default function CoordinatorsPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [coordinators, setCoordinators] = useState([]);
+  const [colleges, setColleges] = useState([]);
+  const [selectedCollege, setSelectedCollege] = useState("");
+  const [userCollege, setUserCollege] = useState("");
   const [error, setError] = useState(null);
   const [q, setQ] = useState("");
   const [view, setView] = useState(() => {
@@ -41,32 +44,42 @@ export default function CoordinatorsPage() {
         setLoading(true);
         setError(null);
         
-        // Try to fetch coordinators from the same college
+        // Try to fetch all coordinators
         const res = await apiService.get("/api/v1/coordinators");
         if (mounted && res?.success) {
           const coordinators = res.coordinators || [];
+          const colleges = res.colleges || [];
+          const userCollege = res.userCollege || "";
+          
           console.log('API Response - Coordinators count:', coordinators.length);
+          console.log('Available colleges:', colleges.length);
+          
           if (coordinators.length > 0) {
             console.log('Sample coordinator fields:', {
               name: coordinators[0].name,
               degree: coordinators[0].degree,
               department: coordinators[0].department,
-              year: coordinators[0].year
+              year: coordinators[0].year,
+              college: coordinators[0].college
             });
           }
+          
           setCoordinators(coordinators);
+          setColleges(colleges);
+          setUserCollege(userCollege);
+          setSelectedCollege(userCollege); // Default to user's college
           
           // If no coordinators found, show a helpful message
           if (coordinators.length === 0) {
-            setError(`No coordinators found from your college (${res.collegeName || 'your college'}). Check back later as more people register!`);
+            setError(`No coordinators found. Check back later as more people register!`);
           }
         } else if (mounted) {
-          setError(res?.message || "Failed to fetch coordinators from your college");
+          setError(res?.message || "Failed to fetch coordinators");
         }
       } catch (error) {
         if (!mounted) return;
         console.error("Error fetching coordinators:", error);
-        setError("Failed to fetch coordinators from your college. Please make sure you're logged in and try again.");
+        setError("Failed to fetch coordinators. Please make sure you're logged in and try again.");
       } finally {
         mounted && setLoading(false);
       }
@@ -75,16 +88,27 @@ export default function CoordinatorsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (!q.trim()) return coordinators;
-    const s = q.toLowerCase();
-    return coordinators.filter((c) =>
-      (c.name || "").toLowerCase().includes(s) ||
-      (c.college || "").toLowerCase().includes(s) ||
-      (c.degree || "").toLowerCase().includes(s) ||
-      (c.department || "").toLowerCase().includes(s) ||
-      (c.year || "").toLowerCase().includes(s)
-    );
-  }, [q, coordinators]);
+    let result = coordinators;
+    
+    // Filter by college if selected
+    if (selectedCollege) {
+      result = result.filter((c) => c.college === selectedCollege);
+    }
+    
+    // Filter by search query
+    if (q.trim()) {
+      const s = q.toLowerCase();
+      result = result.filter((c) =>
+        (c.name || "").toLowerCase().includes(s) ||
+        (c.college || "").toLowerCase().includes(s) ||
+        (c.degree || "").toLowerCase().includes(s) ||
+        (c.department || "").toLowerCase().includes(s) ||
+        (c.year || "").toLowerCase().includes(s)
+      );
+    }
+    
+    return result;
+  }, [q, coordinators, selectedCollege]);
 
   const wrapperBg =
     theme === "dark" ? "bg-gray-900/80 border-gray-800/50" : "bg-white/90 border-gray-200/50";
@@ -111,7 +135,7 @@ export default function CoordinatorsPage() {
           </button>
 
           <div className="flex items-center gap-3">
-            <h1 className={`text-2xl font-bold ${mainText}`}>College Coordinators</h1>
+            <h1 className={`text-2xl font-bold ${mainText}`}>All Coordinators</h1>
             <span
               className={`text-xs px-2.5 py-1 rounded-full border ${
                 theme === "dark"
@@ -165,25 +189,49 @@ export default function CoordinatorsPage() {
           </div>
         </div>
 
-        {/* Search */}
+        {/* Search and Filters */}
         <div className={`rounded-2xl p-4 border backdrop-blur-md mb-6 ${wrapperBg}`}>
-          <div className="relative">
-            <Search
-              className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
-                theme === "dark" ? "text-gray-500" : "text-gray-400"
-              }`}
-            />
-            <input
-              aria-label="Search coordinators"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search by name, degree, department, or year..."
-              className={`w-full pl-12 pr-4 py-3 rounded-xl border-0 transition-all focus:outline-none focus:ring-2 text-sm ${
-                theme === "dark"
-                  ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
-                  : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20"
-              }`}
-            />
+          <div className="flex flex-col md:flex-row gap-4">
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search
+                className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 ${
+                  theme === "dark" ? "text-gray-500" : "text-gray-400"
+                }`}
+              />
+              <input
+                aria-label="Search coordinators"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search by name, college, degree, department, or year..."
+                className={`w-full pl-12 pr-4 py-3 rounded-xl border-0 transition-all focus:outline-none focus:ring-2 text-sm ${
+                  theme === "dark"
+                    ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
+                    : "bg-gray-100/80 text-gray-900 placeholder-gray-500 focus:ring-gray-900/20"
+                }`}
+              />
+            </div>
+            
+            {/* College Filter */}
+            <div className="md:w-80">
+              <select
+                aria-label="Filter by college"
+                value={selectedCollege}
+                onChange={(e) => setSelectedCollege(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl border-0 transition-all focus:outline-none focus:ring-2 text-sm ${
+                  theme === "dark"
+                    ? "bg-gray-800/60 text-white focus:ring-gray-600"
+                    : "bg-gray-100/80 text-gray-900 focus:ring-gray-900/20"
+                }`}
+              >
+                <option value="">All Colleges ({coordinators.length})</option>
+                {colleges.map((college) => (
+                  <option key={college} value={college}>
+                    {college} ({coordinators.filter(c => c.college === college).length})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -265,9 +313,10 @@ export default function CoordinatorsPage() {
                         : "bg-gray-100 border-gray-200 text-gray-700"
                     }`}
                   >
-                    <div className="col-span-4">Name</div>
+                    <div className="col-span-3">Name</div>
+                    <div className="col-span-3">College</div>
                     <div className="col-span-2">Degree</div>
-                    <div className="col-span-4">Department</div>
+                    <div className="col-span-2">Department</div>
                     <div className="col-span-2">Year</div>
                   </div>
 
@@ -281,7 +330,7 @@ export default function CoordinatorsPage() {
                             : "hover:bg-gray-50"
                         }`}
                       >
-                        <div className="md:col-span-4 flex items-center gap-3">
+                        <div className="md:col-span-3 flex items-center gap-3">
                           <Avatar name={c.name} theme={theme} />
                           <div>
                             <div className={`font-medium ${mainText}`}>{c.name}</div>
@@ -292,11 +341,15 @@ export default function CoordinatorsPage() {
                           </div>
                         </div>
 
+                        <div className={`hidden md:block md:col-span-3 text-sm ${subText}`}>
+                          {c.college}
+                        </div>
+
                         <div className={`hidden md:block md:col-span-2 text-sm ${subText}`}>
                           {c.degree || 'Not specified'}
                         </div>
 
-                        <div className={`hidden md:block md:col-span-4 text-sm ${subText}`}>
+                        <div className={`hidden md:block md:col-span-2 text-sm ${subText}`}>
                           {c.department || 'Not specified'}
                         </div>
 
@@ -314,7 +367,7 @@ export default function CoordinatorsPage() {
 
         {/* Footnote / UX hint */}
         <p className={`mt-4 text-xs text-center ${subText}`}>
-          Showing coordinators from your college. Use the view toggle to switch between card grid and compact list.
+          Showing coordinators from all colleges. Use the college filter to view specific colleges and the view toggle to switch between card grid and compact list.
         </p>
       </div>
     </main>
