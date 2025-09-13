@@ -275,11 +275,11 @@ export default function Navbar() {
                 <span>About</span>
               </button>
 
-              {/* Participants (NavLink with active state) */}
+              {/* Coordinators (NavLink with active state) */}
               <NavLink
                 to="/coordinators"
-                title="College Participants"
-                aria-label="College Participants"
+                title="College Coordinators"
+                aria-label="College Coordinators"
                 className={({ isActive }) =>
                   [
                     navBtnBase,
@@ -292,7 +292,7 @@ export default function Navbar() {
                   className="w-4 h-4 transition-transform group-hover:-translate-y-0.5"
                   strokeWidth={1.5}
                 />
-                <span>Participants</span>
+                <span>Coordinators</span>
               </NavLink>
 
               {/* Admin Dashboard (Link styled the same as buttons) */}

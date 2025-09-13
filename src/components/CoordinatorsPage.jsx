@@ -41,32 +41,32 @@ export default function CoordinatorsPage() {
         setLoading(true);
         setError(null);
         
-        // Try to fetch participants from the same college
+        // Try to fetch coordinators from the same college
         const res = await apiService.get("/api/v1/coordinators");
         if (mounted && res?.success) {
-          const participants = res.coordinators || [];
-          console.log('API Response - Participants count:', participants.length);
-          if (participants.length > 0) {
-            console.log('Sample participant fields:', {
-              name: participants[0].name,
-              degree: participants[0].degree,
-              department: participants[0].department,
-              year: participants[0].year
+          const coordinators = res.coordinators || [];
+          console.log('API Response - Coordinators count:', coordinators.length);
+          if (coordinators.length > 0) {
+            console.log('Sample coordinator fields:', {
+              name: coordinators[0].name,
+              degree: coordinators[0].degree,
+              department: coordinators[0].department,
+              year: coordinators[0].year
             });
           }
-          setCoordinators(participants);
+          setCoordinators(coordinators);
           
-          // If no participants found, show a helpful message
-          if (participants.length === 0) {
-            setError(`No participants found from your college (${res.collegeName || 'your college'}). Check back later as more people register!`);
+          // If no coordinators found, show a helpful message
+          if (coordinators.length === 0) {
+            setError(`No coordinators found from your college (${res.collegeName || 'your college'}). Check back later as more people register!`);
           }
         } else if (mounted) {
-          setError(res?.message || "Failed to fetch participants from your college");
+          setError(res?.message || "Failed to fetch coordinators from your college");
         }
       } catch (error) {
         if (!mounted) return;
         console.error("Error fetching coordinators:", error);
-        setError("Failed to fetch participants from your college. Please make sure you're logged in and try again.");
+        setError("Failed to fetch coordinators from your college. Please make sure you're logged in and try again.");
       } finally {
         mounted && setLoading(false);
       }
@@ -80,7 +80,6 @@ export default function CoordinatorsPage() {
     return coordinators.filter((c) =>
       (c.name || "").toLowerCase().includes(s) ||
       (c.college || "").toLowerCase().includes(s) ||
-      (c.event || "").toLowerCase().includes(s) ||
       (c.degree || "").toLowerCase().includes(s) ||
       (c.department || "").toLowerCase().includes(s) ||
       (c.year || "").toLowerCase().includes(s)
@@ -112,7 +111,7 @@ export default function CoordinatorsPage() {
           </button>
 
           <div className="flex items-center gap-3">
-            <h1 className={`text-2xl font-bold ${mainText}`}>College Participants</h1>
+            <h1 className={`text-2xl font-bold ${mainText}`}>College Coordinators</h1>
             <span
               className={`text-xs px-2.5 py-1 rounded-full border ${
                 theme === "dark"
@@ -178,7 +177,7 @@ export default function CoordinatorsPage() {
               aria-label="Search coordinators"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search by name, event, degree, department, or year..."
+              placeholder="Search by name, degree, department, or year..."
               className={`w-full pl-12 pr-4 py-3 rounded-xl border-0 transition-all focus:outline-none focus:ring-2 text-sm ${
                 theme === "dark"
                   ? "bg-gray-800/60 text-white placeholder-gray-500 focus:ring-gray-600"
@@ -225,7 +224,7 @@ export default function CoordinatorsPage() {
               )}
 
               {filtered.length === 0 ? (
-                <p className={`text-center ${subText}`}>No participants match your search.</p>
+                <p className={`text-center ${subText}`}>No coordinators match your search.</p>
               ) : view === "grid" ? (
                 // ---------- GRID VIEW ----------
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -246,11 +245,7 @@ export default function CoordinatorsPage() {
                             <GraduationCap size={16} />
                             <span>{c.college}</span>
                           </div>
-                          {c.event && (
-                            <div className={`text-xs mt-1 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-                              Event: {c.event}
-                            </div>
-                          )}
+
                           <div className={`text-xs mt-2 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
                             <div>{c.degree || 'Not specified'} • {c.department || 'Not specified'}</div>
                             <div>Year {c.year || 'Not specified'}</div>
@@ -270,10 +265,9 @@ export default function CoordinatorsPage() {
                         : "bg-gray-100 border-gray-200 text-gray-700"
                     }`}
                   >
-                    <div className="col-span-3">Name</div>
-                    <div className="col-span-2">Event</div>
+                    <div className="col-span-4">Name</div>
                     <div className="col-span-2">Degree</div>
-                    <div className="col-span-3">Department</div>
+                    <div className="col-span-4">Department</div>
                     <div className="col-span-2">Year</div>
                   </div>
 
@@ -287,7 +281,7 @@ export default function CoordinatorsPage() {
                             : "hover:bg-gray-50"
                         }`}
                       >
-                        <div className="md:col-span-3 flex items-center gap-3">
+                        <div className="md:col-span-4 flex items-center gap-3">
                           <Avatar name={c.name} theme={theme} />
                           <div>
                             <div className={`font-medium ${mainText}`}>{c.name}</div>
@@ -299,14 +293,10 @@ export default function CoordinatorsPage() {
                         </div>
 
                         <div className={`hidden md:block md:col-span-2 text-sm ${subText}`}>
-                          {c.event || 'N/A'}
-                        </div>
-
-                        <div className={`hidden md:block md:col-span-2 text-sm ${subText}`}>
                           {c.degree || 'Not specified'}
                         </div>
 
-                        <div className={`hidden md:block md:col-span-3 text-sm ${subText}`}>
+                        <div className={`hidden md:block md:col-span-4 text-sm ${subText}`}>
                           {c.department || 'Not specified'}
                         </div>
 
@@ -324,7 +314,7 @@ export default function CoordinatorsPage() {
 
         {/* Footnote / UX hint */}
         <p className={`mt-4 text-xs text-center ${subText}`}>
-          Showing participants from your college. Use the view toggle to switch between card grid and compact list.
+          Showing coordinators from your college. Use the view toggle to switch between card grid and compact list.
         </p>
       </div>
     </main>

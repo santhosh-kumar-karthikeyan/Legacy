@@ -183,7 +183,7 @@ export default function Login() {
                  px-3 py-1.5 rounded-lg backdrop-blur-sm transition-colors
                  self-start sm:self-auto"
     >
-      View College Participants →
+      View College Coordinators →
     </Link>
   </div>
 </div>

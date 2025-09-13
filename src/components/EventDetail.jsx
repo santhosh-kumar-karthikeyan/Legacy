@@ -723,7 +723,7 @@ export default function EventDetail() {
                         : "text-amber-600 hover:text-amber-800"
                     }`}
                   >
-                    View Participants →
+                    View Coordinators →
                   </button>
                 </div>
               )}
